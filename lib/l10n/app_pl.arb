@@ -95,5 +95,10 @@
   "timerShortBreakLabel": "Krótka przerwa (min)",
   "timerLongBreakLabel": "Długa przerwa (min)",
   "timerSessionsLabel": "Sesje przed długą przerwą",
-  "timerRangeError": "Podaj liczbę od {min} do {max}."
+  "timerRangeError": "Podaj liczbę od {min} do {max}.",
+  "accountSectionLabel": "Konto",
+  "accountSignedInAs": "Zalogowano jako {name}",
+  "accountSignOutEverywhere": "Wyloguj się wszędzie",
+  "accountSignOutEverywhereConfirmTitle": "Wylogować się wszędzie?",
+  "accountSignOutEverywhereConfirmBody": "Spowoduje to wylogowanie ze wszystkich urządzeń i połączonych klientów. Będziesz musiał zalogować się ponownie."
 }

@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:pomohabits/core/preferences/preferences_providers.dart';
+import 'package:pomohabits/core/supabase/auth_providers.dart';
 import 'package:pomohabits/features/settings/presentation/settings_dialog.dart';
 import 'package:pomohabits/l10n/app_localizations.dart';
 
@@ -11,11 +13,23 @@ import 'package:pomohabits/l10n/app_localizations.dart';
 // Test harness helper
 // ---------------------------------------------------------------------------
 
-/// Pumps [SettingsDialog] inside a minimal [MaterialApp] with full l10n and a
-/// real [timerConfigProvider] backed by an in-memory [SharedPreferences].
-Future<ProviderContainer> _pumpSettingsDialog(WidgetTester tester) async {
+/// Pumps [SettingsDialog] inside a minimal [MaterialApp] with full l10n, a
+/// real [timerConfigProvider] backed by an in-memory [SharedPreferences], and
+/// a stubbed [supabaseClientProvider] (the Account section reads the signed-in
+/// session and drives sign-out through it). Returns both the container (for
+/// provider assertions) and the [_StubAuth] (to assert sign-out calls).
+///
+/// [signedIn] controls whether the stub reports a current session, mirroring
+/// the two real call sites: home_page.dart (always signed in) and
+/// sign_in_page.dart (never signed in; the Account section must stay hidden).
+Future<(ProviderContainer, _StubAuth)> _pumpSettingsDialog(
+  WidgetTester tester, {
+  bool signedIn = true,
+}) async {
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
+  final auth = _StubAuth(signedIn: signedIn);
+  final stubClient = _StubClient(auth: auth);
 
   late ProviderContainer container;
 
@@ -23,6 +37,7 @@ Future<ProviderContainer> _pumpSettingsDialog(WidgetTester tester) async {
     ProviderScope(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
+        supabaseClientProvider.overrideWith((ref) => stubClient),
       ],
       child: Builder(
         builder: (context) {
@@ -39,7 +54,7 @@ Future<ProviderContainer> _pumpSettingsDialog(WidgetTester tester) async {
     ),
   );
   await tester.pumpAndSettle();
-  return container;
+  return (container, auth);
 }
 
 /// Enters [text] in the field identified by [key], then submits it via
@@ -125,7 +140,7 @@ void main() {
     testWidgets(
         'entering 0 in work field shows a range error and does NOT '
         'update timerConfigProvider', (tester) async {
-      final container = await _pumpSettingsDialog(tester);
+      final (container, _) = await _pumpSettingsDialog(tester);
 
       await tester.enterText(
         find.byKey(const ValueKey('timerWorkField')),
@@ -147,7 +162,7 @@ void main() {
     testWidgets(
         'entering 999 in the work field shows a range error and does NOT '
         'update timerConfigProvider', (tester) async {
-      final container = await _pumpSettingsDialog(tester);
+      final (container, _) = await _pumpSettingsDialog(tester);
 
       await tester.enterText(
         find.byKey(const ValueKey('timerWorkField')),
@@ -169,7 +184,7 @@ void main() {
     testWidgets(
         'entering a valid work value and submitting updates timerConfigProvider',
         (tester) async {
-      final container = await _pumpSettingsDialog(tester);
+      final (container, _) = await _pumpSettingsDialog(tester);
 
       await _enterAndSubmit(
         tester,
@@ -188,7 +203,7 @@ void main() {
     testWidgets(
         'entering a valid work value and unfocusing updates timerConfigProvider',
         (tester) async {
-      final container = await _pumpSettingsDialog(tester);
+      final (container, _) = await _pumpSettingsDialog(tester);
 
       await _enterAndUnfocus(
         tester,
@@ -207,7 +222,7 @@ void main() {
     testWidgets(
         'entering 0 in short break field shows a range error and does NOT '
         'update timerConfigProvider', (tester) async {
-      final container = await _pumpSettingsDialog(tester);
+      final (container, _) = await _pumpSettingsDialog(tester);
 
       await tester.enterText(
         find.byKey(const ValueKey('timerShortBreakField')),
@@ -227,7 +242,7 @@ void main() {
     testWidgets(
         'entering 999 in the short break field shows a range error and does NOT '
         'update timerConfigProvider', (tester) async {
-      final container = await _pumpSettingsDialog(tester);
+      final (container, _) = await _pumpSettingsDialog(tester);
 
       await tester.enterText(
         find.byKey(const ValueKey('timerShortBreakField')),
@@ -247,7 +262,7 @@ void main() {
     testWidgets(
         'entering a valid short break value and submitting updates timerConfigProvider',
         (tester) async {
-      final container = await _pumpSettingsDialog(tester);
+      final (container, _) = await _pumpSettingsDialog(tester);
 
       await _enterAndSubmit(
         tester,
@@ -268,7 +283,7 @@ void main() {
     testWidgets(
         'entering 0 in long break field shows a range error and does NOT '
         'update timerConfigProvider', (tester) async {
-      final container = await _pumpSettingsDialog(tester);
+      final (container, _) = await _pumpSettingsDialog(tester);
 
       await tester.enterText(
         find.byKey(const ValueKey('timerLongBreakField')),
@@ -288,7 +303,7 @@ void main() {
     testWidgets(
         'entering 999 in the long break field shows a range error and does NOT '
         'update timerConfigProvider', (tester) async {
-      final container = await _pumpSettingsDialog(tester);
+      final (container, _) = await _pumpSettingsDialog(tester);
 
       await tester.enterText(
         find.byKey(const ValueKey('timerLongBreakField')),
@@ -308,7 +323,7 @@ void main() {
     testWidgets(
         'entering a valid long break value and submitting updates timerConfigProvider',
         (tester) async {
-      final container = await _pumpSettingsDialog(tester);
+      final (container, _) = await _pumpSettingsDialog(tester);
 
       await _enterAndSubmit(
         tester,
@@ -329,7 +344,7 @@ void main() {
     testWidgets(
         'entering 0 in sessions field shows a range error and does NOT '
         'update timerConfigProvider', (tester) async {
-      final container = await _pumpSettingsDialog(tester);
+      final (container, _) = await _pumpSettingsDialog(tester);
 
       await tester.enterText(
         find.byKey(const ValueKey('timerSessionsField')),
@@ -349,7 +364,7 @@ void main() {
     testWidgets(
         'entering 99 in the sessions field shows a range error and does NOT '
         'update timerConfigProvider', (tester) async {
-      final container = await _pumpSettingsDialog(tester);
+      final (container, _) = await _pumpSettingsDialog(tester);
 
       await tester.enterText(
         find.byKey(const ValueKey('timerSessionsField')),
@@ -369,7 +384,7 @@ void main() {
     testWidgets(
         'entering a valid sessions value and submitting updates timerConfigProvider',
         (tester) async {
-      final container = await _pumpSettingsDialog(tester);
+      final (container, _) = await _pumpSettingsDialog(tester);
 
       await _enterAndSubmit(
         tester,
@@ -390,7 +405,7 @@ void main() {
     testWidgets(
         'clearing a field shows a range error and does NOT update timerConfigProvider',
         (tester) async {
-      final container = await _pumpSettingsDialog(tester);
+      final (container, _) = await _pumpSettingsDialog(tester);
 
       await tester.enterText(
         find.byKey(const ValueKey('timerWorkField')),
@@ -409,4 +424,151 @@ void main() {
       expect(config.workDuration, const Duration(minutes: 25));
     });
   });
+
+  group('SettingsDialog – account section', () {
+    testWidgets('renders the signed-in name', (tester) async {
+      await _pumpSettingsDialog(tester);
+
+      expect(find.text('Signed in as Alice'), findsOneWidget);
+    });
+
+    testWidgets(
+        'hides the Account section entirely when there is no signed-in '
+        'session (e.g. reached from the sign-in page)', (tester) async {
+      await _pumpSettingsDialog(tester, signedIn: false);
+
+      expect(find.textContaining('Signed in as'), findsNothing);
+      expect(
+        find.byKey(const ValueKey('accountSignOutButton')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey('accountSignOutEverywhereButton')),
+        findsNothing,
+      );
+    });
+
+    testWidgets(
+        'tapping Sign out invokes sign-out with the local scope and shows '
+        'no confirmation dialog', (tester) async {
+      final (_, auth) = await _pumpSettingsDialog(tester);
+
+      final signOutButton = find.byKey(const ValueKey('accountSignOutButton'));
+      await tester.ensureVisible(signOutButton);
+      await tester.tap(signOutButton);
+      await tester.pumpAndSettle();
+
+      expect(auth.lastSignOutScope, SignOutScope.local);
+      expect(find.byKey(const ValueKey('accountSignOutEverywhereConfirmButton')),
+          findsNothing);
+    });
+
+    testWidgets(
+        'tapping Sign out everywhere shows the confirmation dialog without '
+        'signing out yet', (tester) async {
+      final (_, auth) = await _pumpSettingsDialog(tester);
+
+      final signOutEverywhereButton =
+          find.byKey(const ValueKey('accountSignOutEverywhereButton'));
+      await tester.ensureVisible(signOutEverywhereButton);
+      await tester.tap(signOutEverywhereButton);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('accountSignOutEverywhereConfirmButton')),
+        findsOneWidget,
+      );
+      expect(auth.signOutCalled, isFalse);
+    });
+
+    testWidgets('confirming invokes sign-out with the global scope',
+        (tester) async {
+      final (_, auth) = await _pumpSettingsDialog(tester);
+
+      final signOutEverywhereButton =
+          find.byKey(const ValueKey('accountSignOutEverywhereButton'));
+      await tester.ensureVisible(signOutEverywhereButton);
+      await tester.tap(signOutEverywhereButton);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey('accountSignOutEverywhereConfirmButton')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(auth.lastSignOutScope, SignOutScope.global);
+    });
+
+    testWidgets('cancelling closes the confirmation without signing out',
+        (tester) async {
+      final (_, auth) = await _pumpSettingsDialog(tester);
+
+      final signOutEverywhereButton =
+          find.byKey(const ValueKey('accountSignOutEverywhereButton'));
+      await tester.ensureVisible(signOutEverywhereButton);
+      await tester.tap(signOutEverywhereButton);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey('accountSignOutEverywhereCancelButton')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('accountSignOutEverywhereConfirmButton')),
+        findsNothing,
+      );
+      expect(auth.signOutCalled, isFalse);
+    });
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Hand-rolled stubs - no mocking library, mirrors auth_controller_test.dart
+// ---------------------------------------------------------------------------
+
+class _StubClient implements SupabaseClient {
+  _StubClient({required this.auth});
+
+  @override
+  final _StubAuth auth;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _StubAuth implements GoTrueClient {
+  _StubAuth({this.signedIn = true});
+
+  final bool signedIn;
+  bool signOutCalled = false;
+  SignOutScope? lastSignOutScope;
+
+  @override
+  Stream<AuthState> get onAuthStateChange => const Stream.empty();
+
+  @override
+  Session? get currentSession => signedIn ? _FakeSession() : null;
+
+  @override
+  Future<void> signOut({SignOutScope scope = SignOutScope.local}) async {
+    signOutCalled = true;
+    lastSignOutScope = scope;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _FakeSession extends Session {
+  _FakeSession()
+      : super(
+          accessToken: 'fake-access',
+          tokenType: 'bearer',
+          user: const User(
+            id: 'fake-user',
+            appMetadata: {},
+            userMetadata: {'full_name': 'Alice'},
+            aud: 'authenticated',
+            createdAt: '2024-01-01T00:00:00.000Z',
+          ),
+        );
 }

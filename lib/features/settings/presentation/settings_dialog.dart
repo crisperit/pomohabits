@@ -5,8 +5,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/preferences/preferences_providers.dart';
+import '../../../core/supabase/auth_providers.dart';
 import '../../../features/focus/timer_config.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../auth/auth_controller.dart';
 
 class SettingsDialog extends ConsumerStatefulWidget {
   const SettingsDialog({super.key});
@@ -99,11 +101,47 @@ class _SettingsDialogState extends ConsumerState<SettingsDialog> {
     }
   }
 
+  /// Shows the sign-out-everywhere confirmation dialog. On confirm, pops both
+  /// the confirmation dialog and the settings dialog, then fires the global
+  /// sign-out (fire-and-forget; the F-01 router redirect handles navigation).
+  Future<void> _confirmSignOutEverywhere() async {
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.accountSignOutEverywhereConfirmTitle),
+        content: Text(l10n.accountSignOutEverywhereConfirmBody),
+        actions: [
+          TextButton(
+            key: const ValueKey('accountSignOutEverywhereCancelButton'),
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.habitDeleteConfirmCancel),
+          ),
+          TextButton(
+            key: const ValueKey('accountSignOutEverywhereConfirmButton'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.accountSignOutEverywhere),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+    if (!mounted) return;
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) navigator.pop();
+    unawaited(ref.read(authControllerProvider.notifier).signOutEverywhere());
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final themeMode = ref.watch(themeModeProvider);
     final locale = ref.watch(localeProvider);
+    final session = ref.watch(currentSessionProvider);
+    final accountName = session?.user.userMetadata?['full_name'] as String? ??
+        session?.user.email ??
+        '';
 
     return AlertDialog(
       title: Text(l10n.settingsTitle),
@@ -215,6 +253,53 @@ class _SettingsDialogState extends ConsumerState<SettingsDialog> {
                 ],
               ),
             ),
+            // The Settings dialog is also reachable from the signed-out
+            // sign-in page (theme/locale still apply there), so the Account
+            // section only renders once a session exists.
+            if (session != null) ...[
+              const SizedBox(height: 16),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  l10n.accountSectionLabel,
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(l10n.accountSignedInAs(accountName)),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      key: const ValueKey('accountSignOutButton'),
+                      onPressed: () {
+                        // Pop first so no stale settings dialog sits over the
+                        // sign-in page once the F-01 router redirect fires.
+                        final navigator = Navigator.of(context);
+                        if (navigator.canPop()) navigator.pop();
+                        unawaited(ref.read(authControllerProvider.notifier).signOut());
+                      },
+                      child: Text(l10n.authSignOut),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: TextButton(
+                      key: const ValueKey('accountSignOutEverywhereButton'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: Theme.of(context).colorScheme.error,
+                      ),
+                      onPressed: () => unawaited(_confirmSignOutEverywhere()),
+                      child: Text(l10n.accountSignOutEverywhere),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ],
         ),
       ),
