@@ -68,6 +68,15 @@ class AuthController extends AsyncNotifier<void> {
     );
   }
 
+  Future<void> signOutEverywhere() async {
+    state = const AsyncValue.loading();
+    state = await AsyncValue.guard(
+      () async {
+        await _auth.signOut(scope: SignOutScope.global);
+      },
+    );
+  }
+
   Future<void> resendConfirmation({required String email}) async {
     state = const AsyncValue.loading();
     state = await AsyncValue.guard(

@@ -673,6 +673,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter a number between {min} and {max}.'**
   String timerRangeError(int min, int max);
+
+  /// Section header for the account section in Settings
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get accountSectionLabel;
+
+  /// Identity line in the Account settings section showing the signed-in user's name or email
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in as {name}'**
+  String accountSignedInAs(String name);
+
+  /// Label for the sign-out-everywhere action and the confirm button in its confirmation dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out everywhere'**
+  String get accountSignOutEverywhere;
+
+  /// Title of the sign-out-everywhere confirmation dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out everywhere?'**
+  String get accountSignOutEverywhereConfirmTitle;
+
+  /// Body text of the sign-out-everywhere confirmation dialog
+  ///
+  /// In en, this message translates to:
+  /// **'This signs out every device and connected client. You\'ll need to sign in again.'**
+  String get accountSignOutEverywhereConfirmBody;
 }
 
 class _AppLocalizationsDelegate

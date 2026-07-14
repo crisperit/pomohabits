@@ -307,4 +307,22 @@ class AppLocalizationsPl extends AppLocalizations {
   String timerRangeError(int min, int max) {
     return 'Podaj liczbę od $min do $max.';
   }
+
+  @override
+  String get accountSectionLabel => 'Konto';
+
+  @override
+  String accountSignedInAs(String name) {
+    return 'Zalogowano jako $name';
+  }
+
+  @override
+  String get accountSignOutEverywhere => 'Wyloguj się wszędzie';
+
+  @override
+  String get accountSignOutEverywhereConfirmTitle => 'Wylogować się wszędzie?';
+
+  @override
+  String get accountSignOutEverywhereConfirmBody =>
+      'Spowoduje to wylogowanie ze wszystkich urządzeń i połączonych klientów. Będziesz musiał zalogować się ponownie.';
 }

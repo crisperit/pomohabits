@@ -113,6 +113,55 @@ void main() {
       await container.read(authControllerProvider.notifier).signOut();
 
       expect(auth.signOutCalled, isTrue);
+      expect(auth.lastSignOutScope, SignOutScope.local);
+    });
+
+    test('signOutEverywhere passes global scope to the auth client', () async {
+      final auth = _StubAuth();
+      final stub = _StubClient(auth: auth);
+      final container = ProviderContainer(
+        overrides: [
+          supabaseClientProvider.overrideWith((ref) => stub),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await container.read(authControllerProvider.notifier).signOutEverywhere();
+
+      expect(auth.lastSignOutScope, SignOutScope.global);
+    });
+
+    test('signOutEverywhere success leaves state without error', () async {
+      final auth = _StubAuth();
+      final stub = _StubClient(auth: auth);
+      final container = ProviderContainer(
+        overrides: [
+          supabaseClientProvider.overrideWith((ref) => stub),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await container.read(authControllerProvider.notifier).signOutEverywhere();
+
+      expect(container.read(authControllerProvider).hasError, isFalse);
+    });
+
+    test('signOutEverywhere failure puts AuthException into state', () async {
+      final stub = _StubClient(
+        auth: _StubAuth(signOutError: const AuthException('sign out boom')),
+      );
+      final container = ProviderContainer(
+        overrides: [
+          supabaseClientProvider.overrideWith((ref) => stub),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await container.read(authControllerProvider.notifier).signOutEverywhere();
+
+      final state = container.read(authControllerProvider);
+      expect(state.hasError, isTrue);
+      expect((state.error as AuthException).message, 'sign out boom');
     });
 
     test('signUp failure returns null and puts AuthException into state',
@@ -200,6 +249,7 @@ class _StubAuth implements GoTrueClient {
     this.signUpSession,
     this.signUpError,
     this.resendError,
+    this.signOutError,
   });
 
   final AuthException? signInError;
@@ -213,9 +263,13 @@ class _StubAuth implements GoTrueClient {
   /// If set, resend throws this error instead of returning normally.
   final AuthException? resendError;
 
+  /// If set, signOut throws this error instead of returning normally.
+  final AuthException? signOutError;
+
   Map<String, dynamic>? lastSignUpData;
   String? lastSignUpEmailRedirectTo;
   bool signOutCalled = false;
+  SignOutScope? lastSignOutScope;
   OtpType? lastResendType;
   String? lastResendEmail;
   String? lastResendEmailRedirectTo;
@@ -249,7 +303,9 @@ class _StubAuth implements GoTrueClient {
 
   @override
   Future<void> signOut({SignOutScope scope = SignOutScope.local}) async {
+    if (signOutError != null) throw signOutError!;
     signOutCalled = true;
+    lastSignOutScope = scope;
   }
 
   @override

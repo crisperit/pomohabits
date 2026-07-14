@@ -406,5 +406,30 @@
         "type": "int"
       }
     }
+  },
+  "accountSectionLabel": "Account",
+  "@accountSectionLabel": {
+    "description": "Section header for the account section in Settings"
+  },
+  "accountSignedInAs": "Signed in as {name}",
+  "@accountSignedInAs": {
+    "description": "Identity line in the Account settings section showing the signed-in user's name or email",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "accountSignOutEverywhere": "Sign out everywhere",
+  "@accountSignOutEverywhere": {
+    "description": "Label for the sign-out-everywhere action and the confirm button in its confirmation dialog"
+  },
+  "accountSignOutEverywhereConfirmTitle": "Sign out everywhere?",
+  "@accountSignOutEverywhereConfirmTitle": {
+    "description": "Title of the sign-out-everywhere confirmation dialog"
+  },
+  "accountSignOutEverywhereConfirmBody": "This signs out every device and connected client. You'll need to sign in again.",
+  "@accountSignOutEverywhereConfirmBody": {
+    "description": "Body text of the sign-out-everywhere confirmation dialog"
   }
 }

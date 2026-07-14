@@ -306,4 +306,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String timerRangeError(int min, int max) {
     return 'Enter a number between $min and $max.';
   }
+
+  @override
+  String get accountSectionLabel => 'Account';
+
+  @override
+  String accountSignedInAs(String name) {
+    return 'Signed in as $name';
+  }
+
+  @override
+  String get accountSignOutEverywhere => 'Sign out everywhere';
+
+  @override
+  String get accountSignOutEverywhereConfirmTitle => 'Sign out everywhere?';
+
+  @override
+  String get accountSignOutEverywhereConfirmBody =>
+      'This signs out every device and connected client. You\'ll need to sign in again.';
 }
