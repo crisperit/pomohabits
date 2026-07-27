@@ -163,8 +163,11 @@ Future<_FakeFocusController> _pump(
   bool isLongBreak = false,
   Completer<List<Habit>>? loadingCompleter,
   _StubHabitsRepository? stubRepo,
+  String? focusTaskLabel,
 }) async {
-  SharedPreferences.setMockInitialValues({});
+  SharedPreferences.setMockInitialValues(
+    focusTaskLabel == null ? {} : {'focus_task_label': focusTaskLabel},
+  );
   final prefs = await SharedPreferences.getInstance();
   final fakeFullscreen = _FakeFullscreenController();
   final fakeFocus = _FakeFocusController(sessionState);
@@ -804,6 +807,58 @@ void main() {
         // passed as current to rollRandomizedHabit on the second call.
         expect(name3, isNot(name2),
             reason: 'second roll should move away from the first rolled pick');
+      });
+    });
+
+    // -------------------------------------------------------------------------
+    // "Back to:" focus-task reminder
+    // -------------------------------------------------------------------------
+
+    group('focus task reminder', () {
+      testWidgets('shows "Back to: <label>" when a label is stored',
+          (tester) async {
+        await _pump(
+          tester,
+          sessionState: _shortBreakState,
+          habitsValue: const AsyncData([]),
+          focusTaskLabel: 'Write Q3 report',
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Back to: Write Q3 report'), findsOneWidget);
+        // The habit/suggestion content is unaffected.
+        expect(find.text('Try this'), findsOneWidget);
+      });
+
+      testWidgets('shows nothing when no label is stored', (tester) async {
+        await _pump(
+          tester,
+          sessionState: _shortBreakState,
+          habitsValue: const AsyncData([]),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.textContaining('Back to:'), findsNothing);
+        expect(find.text('Try this'), findsOneWidget);
+      });
+
+      testWidgets(
+          'with habits present, the reminder does not affect habit content',
+          (tester) async {
+        final habits = [
+          _habit(name: 'Drink water', alwaysShown: true),
+        ];
+
+        await _pump(
+          tester,
+          sessionState: _shortBreakState,
+          habitsValue: AsyncData(habits),
+          focusTaskLabel: 'Write Q3 report',
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Back to: Write Q3 report'), findsOneWidget);
+        expect(find.text('Drink water'), findsOneWidget);
       });
     });
   });

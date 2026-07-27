@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/preferences/preferences_providers.dart';
 import '../../../data/habit.dart';
 import '../../../data/habits_repository.dart';
 import '../../../l10n/app_localizations.dart';
@@ -95,6 +96,7 @@ class _BreakScreenState extends ConsumerState<BreakScreen> {
     final l10n = AppLocalizations.of(context)!;
     final session = ref.watch(focusSessionControllerProvider);
     final habitsAsync = ref.watch(habitsListProvider);
+    final focusTaskLabel = ref.watch(focusTaskLabelProvider);
 
     final phaseLabel = widget.isLongBreak
         ? l10n.focusPhaseLongBreak
@@ -132,6 +134,16 @@ class _BreakScreenState extends ConsumerState<BreakScreen> {
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 32),
+                    if (focusTaskLabel.isNotEmpty) ...[
+                      Text(
+                        l10n.breakBackTo(focusTaskLabel),
+                        style: Theme.of(context).textTheme.bodyMedium,
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 32),
+                    ],
 
                     // Content area -- expands to fill remaining space.
                     Expanded(

@@ -226,6 +226,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get focusStop => 'Stop';
 
   @override
+  String get focusTaskLabelHint => 'What are you working on?';
+
+  @override
+  String get focusTaskClearTooltip => 'Clear focus task';
+
+  @override
+  String breakBackTo(String label) {
+    return 'Back to: $label';
+  }
+
+  @override
+  String get focusTaskSaveError => 'Could not save the focus task. Try again.';
+
+  @override
   String get breakAlwaysShownLabel => 'Always shown';
 
   @override
