@@ -290,6 +290,27 @@
   "@focusStop": {
     "description": "Button label to stop the session and return to idle"
   },
+  "focusTaskLabelHint": "What are you working on?",
+  "@focusTaskLabelHint": {
+    "description": "Hint/label for the focus-task text field on the Focus page"
+  },
+  "focusTaskClearTooltip": "Clear focus task",
+  "@focusTaskClearTooltip": {
+    "description": "Tooltip for the button that clears the focus-task field"
+  },
+  "breakBackTo": "Back to: {label}",
+  "@breakBackTo": {
+    "description": "Reminder shown on the break screen echoing the current focus-task label",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "focusTaskSaveError": "Could not save the focus task. Try again.",
+  "@focusTaskSaveError": {
+    "description": "Snackbar error message shown on the Focus page when persisting the focus-task label fails"
+  },
   "breakAlwaysShownLabel": "Always shown",
   "@breakAlwaysShownLabel": {
     "description": "Section header on the break screen for habits that are always displayed"

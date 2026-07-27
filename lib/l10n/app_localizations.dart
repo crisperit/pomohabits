@@ -518,6 +518,30 @@ abstract class AppLocalizations {
   /// **'Stop'**
   String get focusStop;
 
+  /// Hint/label for the focus-task text field on the Focus page
+  ///
+  /// In en, this message translates to:
+  /// **'What are you working on?'**
+  String get focusTaskLabelHint;
+
+  /// Tooltip for the button that clears the focus-task field
+  ///
+  /// In en, this message translates to:
+  /// **'Clear focus task'**
+  String get focusTaskClearTooltip;
+
+  /// Reminder shown on the break screen echoing the current focus-task label
+  ///
+  /// In en, this message translates to:
+  /// **'Back to: {label}'**
+  String breakBackTo(String label);
+
+  /// Snackbar error message shown on the Focus page when persisting the focus-task label fails
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the focus task. Try again.'**
+  String get focusTaskSaveError;
+
   /// Section header on the break screen for habits that are always displayed
   ///
   /// In en, this message translates to:

@@ -227,6 +227,21 @@ class AppLocalizationsPl extends AppLocalizations {
   String get focusStop => 'Zatrzymaj';
 
   @override
+  String get focusTaskLabelHint => 'Nad czym pracujesz?';
+
+  @override
+  String get focusTaskClearTooltip => 'Wyczyść zadanie skupienia';
+
+  @override
+  String breakBackTo(String label) {
+    return 'Powrót do: $label';
+  }
+
+  @override
+  String get focusTaskSaveError =>
+      'Nie udało się zapisać zadania skupienia. Spróbuj ponownie.';
+
+  @override
   String get breakAlwaysShownLabel => 'Zawsze widoczne';
 
   @override
