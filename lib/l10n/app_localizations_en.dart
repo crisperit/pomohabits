@@ -113,6 +113,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeHabitsTooltip => 'Habits';
 
   @override
+  String get homeInsightsTooltip => 'Insights';
+
+  @override
   String get habitsTitle => 'Habits';
 
   @override
@@ -338,4 +341,49 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get accountSignOutEverywhereConfirmBody =>
       'This signs out every device and connected client. You\'ll need to sign in again.';
+
+  @override
+  String get insightsTitle => 'Insights';
+
+  @override
+  String get insightsSessionsSectionTitle => 'Focus sessions';
+
+  @override
+  String get insightsHabitsSectionTitle => 'Habits';
+
+  @override
+  String get insightsSessionsEmpty => 'No focus sessions yet.';
+
+  @override
+  String get insightsSessionsLoadError => 'Could not load focus sessions.';
+
+  @override
+  String get insightsHabitsEmpty => 'No habits yet.';
+
+  @override
+  String get insightsHabitsLoadError => 'Could not load habits.';
+
+  @override
+  String get insightsSessionCompleted => 'Completed';
+
+  @override
+  String get insightsSessionEndedEarly => 'Ended early';
+
+  @override
+  String insightsSessionTaskLabel(String label) {
+    return 'Task: $label';
+  }
+
+  @override
+  String insightsHabitCompletionCount(int count) {
+    return 'Completed: $count';
+  }
+
+  @override
+  String insightsHabitLastCompleted(String date) {
+    return 'Last completed: $date';
+  }
+
+  @override
+  String get insightsHabitNeverCompleted => 'Never completed';
 }

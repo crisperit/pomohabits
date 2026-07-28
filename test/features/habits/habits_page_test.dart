@@ -9,9 +9,11 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:pomohabits/core/preferences/preferences_providers.dart';
 import 'package:pomohabits/core/time/timezone_providers.dart';
 import 'package:pomohabits/data/habit.dart';
+import 'package:pomohabits/data/habit_stat.dart';
 import 'package:pomohabits/data/habits_repository.dart';
 import 'package:pomohabits/features/habits/presentation/habits_page.dart';
 import 'package:pomohabits/features/habits/habits_controller.dart';
+import 'package:pomohabits/features/insights/insights_controller.dart';
 import 'package:pomohabits/l10n/app_localizations.dart';
 
 // ---------------------------------------------------------------------------
@@ -460,6 +462,101 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(stubController.deletedId, 'habit-99');
+    });
+
+    // -----------------------------------------------------------------------
+    // Stats degradation (habit-stats count is secondary; must never block
+    // or empty the primary habit list -- the break flow depends on it).
+    // -----------------------------------------------------------------------
+
+    testWidgets('a FAILING stats fetch still renders the full habit list',
+        (tester) async {
+      final habits = [
+        Habit(
+          id: 'id-1',
+          name: 'Drink water',
+          category: HabitCategory.daily,
+          applicableBreakWindow: HabitBreakWindow.both,
+          alwaysShown: true,
+          createdAt: DateTime(2026),
+          updatedAt: DateTime(2026),
+        ),
+        Habit(
+          id: 'id-2',
+          name: '10 pushups',
+          category: HabitCategory.unlimited,
+          applicableBreakWindow: HabitBreakWindow.short,
+          alwaysShown: false,
+          createdAt: DateTime(2026),
+          updatedAt: DateTime(2026),
+        ),
+      ];
+
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            habitsListProvider.overrideWith((_) async => habits),
+            insightsHabitStatsProvider.overrideWith(
+              (_) async => throw Exception('stats fetch failed'),
+            ),
+            sharedPreferencesProvider.overrideWithValue(prefs),
+          ],
+          child: const MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: HabitsPage(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // The habit list still renders in full -- the failing stats fetch
+      // degrades to showing no count, not a blank or broken list.
+      expect(find.text('Drink water'), findsOneWidget);
+      expect(find.text('10 pushups'), findsOneWidget);
+      expect(find.textContaining('Completed:'), findsNothing);
+    });
+
+    testWidgets('a habit with a completion count shows it inline',
+        (tester) async {
+      final habits = [
+        Habit(
+          id: 'id-1',
+          name: 'Drink water',
+          category: HabitCategory.daily,
+          applicableBreakWindow: HabitBreakWindow.both,
+          alwaysShown: true,
+          createdAt: DateTime(2026),
+          updatedAt: DateTime(2026),
+        ),
+      ];
+      final stats = [
+        const HabitStat(habitId: 'id-1', completionCount: 3),
+      ];
+
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            habitsListProvider.overrideWith((_) async => habits),
+            insightsHabitStatsProvider.overrideWith((_) async => stats),
+            sharedPreferencesProvider.overrideWithValue(prefs),
+          ],
+          child: const MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: HabitsPage(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Completed: 3'), findsOneWidget);
     });
   });
 }

@@ -41,6 +41,11 @@ class HomePage extends ConsumerWidget {
             onPressed: () => unawaited(context.push(routeHabits)),
           ),
           IconButton(
+            icon: const Icon(Icons.insights),
+            tooltip: l10n.homeInsightsTooltip,
+            onPressed: () => unawaited(context.push(routeInsights)),
+          ),
+          IconButton(
             icon: const Icon(Icons.logout),
             tooltip: l10n.authSignOut,
             // signOut is fire-and-forget: the router redirect (F-01) returns

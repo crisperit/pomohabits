@@ -142,6 +142,10 @@
   "@homeHabitsTooltip": {
     "description": "Tooltip for the Habits icon button on the home screen AppBar"
   },
+  "homeInsightsTooltip": "Insights",
+  "@homeInsightsTooltip": {
+    "description": "Tooltip for the Insights icon button on the home screen AppBar"
+  },
   "habitsTitle": "Habits",
   "@habitsTitle": {
     "description": "Title of the Habits configuration page"
@@ -452,5 +456,72 @@
   "accountSignOutEverywhereConfirmBody": "This signs out every device and connected client. You'll need to sign in again.",
   "@accountSignOutEverywhereConfirmBody": {
     "description": "Body text of the sign-out-everywhere confirmation dialog"
+  },
+  "insightsTitle": "Insights",
+  "@insightsTitle": {
+    "description": "Title of the Insights page"
+  },
+  "insightsSessionsSectionTitle": "Focus sessions",
+  "@insightsSessionsSectionTitle": {
+    "description": "Section header on the Insights page for the focus-session history list"
+  },
+  "insightsHabitsSectionTitle": "Habits",
+  "@insightsHabitsSectionTitle": {
+    "description": "Section header on the Insights page for the per-habit completion stats list"
+  },
+  "insightsSessionsEmpty": "No focus sessions yet.",
+  "@insightsSessionsEmpty": {
+    "description": "Message shown in the Sessions section of the Insights page when there is no session history"
+  },
+  "insightsSessionsLoadError": "Could not load focus sessions.",
+  "@insightsSessionsLoadError": {
+    "description": "Error message shown in the Sessions section of the Insights page when loading fails"
+  },
+  "insightsHabitsEmpty": "No habits yet.",
+  "@insightsHabitsEmpty": {
+    "description": "Message shown in the Habits section of the Insights page when there are no habits"
+  },
+  "insightsHabitsLoadError": "Could not load habits.",
+  "@insightsHabitsLoadError": {
+    "description": "Error message shown in the Habits section of the Insights page when loading the habit list fails"
+  },
+  "insightsSessionCompleted": "Completed",
+  "@insightsSessionCompleted": {
+    "description": "Indicator label on a session row shown when the focus phase ran to completion"
+  },
+  "insightsSessionEndedEarly": "Ended early",
+  "@insightsSessionEndedEarly": {
+    "description": "Indicator label on a session row shown when the focus phase was stopped before completion"
+  },
+  "insightsSessionTaskLabel": "Task: {label}",
+  "@insightsSessionTaskLabel": {
+    "description": "Prefix shown before the focus-task label on a session row",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "insightsHabitCompletionCount": "Completed: {count}",
+  "@insightsHabitCompletionCount": {
+    "description": "All-time completion count shown on a habit row, phrased so a bare number is grammatical in both locales",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsHabitLastCompleted": "Last completed: {date}",
+  "@insightsHabitLastCompleted": {
+    "description": "Last-completed date shown on a habit row on the Insights page",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "insightsHabitNeverCompleted": "Never completed",
+  "@insightsHabitNeverCompleted": {
+    "description": "Shown in place of a last-completed date on the Insights page when a habit has never been completed"
   }
 }

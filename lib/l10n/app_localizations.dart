@@ -296,6 +296,12 @@ abstract class AppLocalizations {
   /// **'Habits'**
   String get homeHabitsTooltip;
 
+  /// Tooltip for the Insights icon button on the home screen AppBar
+  ///
+  /// In en, this message translates to:
+  /// **'Insights'**
+  String get homeInsightsTooltip;
+
   /// Title of the Habits configuration page
   ///
   /// In en, this message translates to:
@@ -727,6 +733,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This signs out every device and connected client. You\'ll need to sign in again.'**
   String get accountSignOutEverywhereConfirmBody;
+
+  /// Title of the Insights page
+  ///
+  /// In en, this message translates to:
+  /// **'Insights'**
+  String get insightsTitle;
+
+  /// Section header on the Insights page for the focus-session history list
+  ///
+  /// In en, this message translates to:
+  /// **'Focus sessions'**
+  String get insightsSessionsSectionTitle;
+
+  /// Section header on the Insights page for the per-habit completion stats list
+  ///
+  /// In en, this message translates to:
+  /// **'Habits'**
+  String get insightsHabitsSectionTitle;
+
+  /// Message shown in the Sessions section of the Insights page when there is no session history
+  ///
+  /// In en, this message translates to:
+  /// **'No focus sessions yet.'**
+  String get insightsSessionsEmpty;
+
+  /// Error message shown in the Sessions section of the Insights page when loading fails
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load focus sessions.'**
+  String get insightsSessionsLoadError;
+
+  /// Message shown in the Habits section of the Insights page when there are no habits
+  ///
+  /// In en, this message translates to:
+  /// **'No habits yet.'**
+  String get insightsHabitsEmpty;
+
+  /// Error message shown in the Habits section of the Insights page when loading the habit list fails
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load habits.'**
+  String get insightsHabitsLoadError;
+
+  /// Indicator label on a session row shown when the focus phase ran to completion
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get insightsSessionCompleted;
+
+  /// Indicator label on a session row shown when the focus phase was stopped before completion
+  ///
+  /// In en, this message translates to:
+  /// **'Ended early'**
+  String get insightsSessionEndedEarly;
+
+  /// Prefix shown before the focus-task label on a session row
+  ///
+  /// In en, this message translates to:
+  /// **'Task: {label}'**
+  String insightsSessionTaskLabel(String label);
+
+  /// All-time completion count shown on a habit row, phrased so a bare number is grammatical in both locales
+  ///
+  /// In en, this message translates to:
+  /// **'Completed: {count}'**
+  String insightsHabitCompletionCount(int count);
+
+  /// Last-completed date shown on a habit row on the Insights page
+  ///
+  /// In en, this message translates to:
+  /// **'Last completed: {date}'**
+  String insightsHabitLastCompleted(String date);
+
+  /// Shown in place of a last-completed date on the Insights page when a habit has never been completed
+  ///
+  /// In en, this message translates to:
+  /// **'Never completed'**
+  String get insightsHabitNeverCompleted;
 }
 
 class _AppLocalizationsDelegate

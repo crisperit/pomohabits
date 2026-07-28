@@ -114,6 +114,9 @@ class AppLocalizationsPl extends AppLocalizations {
   String get homeHabitsTooltip => 'Nawyki';
 
   @override
+  String get homeInsightsTooltip => 'Statystyki';
+
+  @override
   String get habitsTitle => 'Nawyki';
 
   @override
@@ -340,4 +343,50 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get accountSignOutEverywhereConfirmBody =>
       'Spowoduje to wylogowanie ze wszystkich urządzeń i połączonych klientów. Będziesz musiał zalogować się ponownie.';
+
+  @override
+  String get insightsTitle => 'Statystyki';
+
+  @override
+  String get insightsSessionsSectionTitle => 'Sesje skupienia';
+
+  @override
+  String get insightsHabitsSectionTitle => 'Nawyki';
+
+  @override
+  String get insightsSessionsEmpty => 'Brak sesji skupienia.';
+
+  @override
+  String get insightsSessionsLoadError =>
+      'Nie udało się wczytać sesji skupienia.';
+
+  @override
+  String get insightsHabitsEmpty => 'Brak nawyków.';
+
+  @override
+  String get insightsHabitsLoadError => 'Nie udało się wczytać nawyków.';
+
+  @override
+  String get insightsSessionCompleted => 'Ukończona';
+
+  @override
+  String get insightsSessionEndedEarly => 'Zakończona wcześniej';
+
+  @override
+  String insightsSessionTaskLabel(String label) {
+    return 'Zadanie: $label';
+  }
+
+  @override
+  String insightsHabitCompletionCount(int count) {
+    return 'Ukończono: $count';
+  }
+
+  @override
+  String insightsHabitLastCompleted(String date) {
+    return 'Ostatnio ukończono: $date';
+  }
+
+  @override
+  String get insightsHabitNeverCompleted => 'Nigdy nie ukończono';
 }

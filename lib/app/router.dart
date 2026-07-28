@@ -10,6 +10,7 @@ import '../features/focus/presentation/focus_page.dart';
 import '../features/habits/presentation/habit_form_page.dart';
 import '../features/habits/presentation/habits_page.dart';
 import '../features/home/presentation/home_page.dart';
+import '../features/insights/presentation/insights_page.dart';
 
 const routeSignIn = '/sign-in';
 const routeHome = '/home';
@@ -17,6 +18,7 @@ const routeHabits = '/habits';
 const routeAddHabit = '/habits/new';
 const routeEditHabit = '/habits/edit';
 const routeFocus = '/focus';
+const routeInsights = '/insights';
 
 GoRouter buildRouter({
   Stream<AuthState>? authStateStream,
@@ -54,6 +56,10 @@ GoRouter buildRouter({
         },
       ),
       GoRoute(path: routeFocus, builder: (context, state) => const FocusPage()),
+      GoRoute(
+        path: routeInsights,
+        builder: (context, state) => const InsightsPage(),
+      ),
     ],
   );
 }
