@@ -29,6 +29,7 @@ class FocusSessionState {
     required this.remaining,
     required this.isRunning,
     required this.completedFocusSessions,
+    this.startedAt,
   });
 
   /// Returns the idle / not-started initial state.
@@ -36,7 +37,8 @@ class FocusSessionState {
       : phase = FocusPhase.idle,
         remaining = Duration.zero,
         isRunning = false,
-        completedFocusSessions = 0;
+        completedFocusSessions = 0,
+        startedAt = null;
 
   final FocusPhase phase;
 
@@ -50,6 +52,10 @@ class FocusSessionState {
   /// reaches zero, before transitioning to the break phase).
   final int completedFocusSessions;
 
+  /// Wall-clock start of the current phase; `null` when idle, which has no
+  /// start.
+  final DateTime? startedAt;
+
   /// Whether the current phase is any kind of break.
   bool get isBreak => phase.isBreak;
 
@@ -61,6 +67,7 @@ class FocusSessionState {
     Duration? remaining,
     bool? isRunning,
     int? completedFocusSessions,
+    DateTime? startedAt,
   }) {
     return FocusSessionState(
       phase: phase ?? this.phase,
@@ -68,6 +75,7 @@ class FocusSessionState {
       isRunning: isRunning ?? this.isRunning,
       completedFocusSessions:
           completedFocusSessions ?? this.completedFocusSessions,
+      startedAt: startedAt ?? this.startedAt,
     );
   }
 
@@ -78,7 +86,8 @@ class FocusSessionState {
         other.phase == phase &&
         other.remaining == remaining &&
         other.isRunning == isRunning &&
-        other.completedFocusSessions == completedFocusSessions;
+        other.completedFocusSessions == completedFocusSessions &&
+        other.startedAt == startedAt;
   }
 
   @override
@@ -87,10 +96,12 @@ class FocusSessionState {
         remaining,
         isRunning,
         completedFocusSessions,
+        startedAt,
       );
 
   @override
   String toString() =>
       'FocusSessionState(phase: $phase, remaining: $remaining, '
-      'isRunning: $isRunning, completedFocusSessions: $completedFocusSessions)';
+      'isRunning: $isRunning, completedFocusSessions: $completedFocusSessions, '
+      'startedAt: $startedAt)';
 }
