@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../app/router.dart';
 import '../../habits/habits_controller.dart';
 import '../focus_session.dart';
 import '../focus_session_controller.dart';
@@ -15,15 +17,20 @@ import 'break_screen.dart';
 /// push/pop race:
 ///
 /// ```dart
-/// builder: (context, child) => BreakPresenter(child: child!),
+/// builder: (context, child) => BreakPresenter(router: router, child: child!),
 /// ```
 ///
 /// The overlay is a [Stack] that covers the app when `phase.isBreak` and
 /// disappears when the phase returns to focus -- driven by the controller
-/// state, not any page's build method.
+/// state, not any page's build method. [router] is passed down explicitly
+/// (rather than looked up via `GoRouter.of(context)`) because the `builder`
+/// context sits above the router's own inherited widget, so that lookup is
+/// unreliable there; it is used to land the user back on [routeFocus] when a
+/// break ends naturally, in case they navigated away while it was running.
 class BreakPresenter extends ConsumerStatefulWidget {
-  const BreakPresenter({required this.child, super.key});
+  const BreakPresenter({required this.router, required this.child, super.key});
 
+  final GoRouter router;
   final Widget child;
 
   @override
@@ -71,6 +78,22 @@ class _BreakPresenterState extends ConsumerState<BreakPresenter> {
           // Left a break phase.
           // ignore: discarded_futures
           fullscreen.exit();
+          // Land the user back on the running timer -- but only when the
+          // break ended naturally (advanced to the next focus phase), not
+          // when Stop was pressed (next.phase == idle, which should not
+          // yank the user anywhere). Guard on the current location so
+          // repeated breaks cannot stack duplicate focus pages.
+          if (next != FocusPhase.idle) {
+            // `currentConfiguration.uri` only reflects declarative matches,
+            // not imperative pushes, so it would stay stale after a `push`
+            // (see RouteMatchList.uri docs). `routerDelegate.state` is built
+            // from `currentConfiguration.last`, which does include the
+            // pushed match, so it reflects the true current location.
+            final location = widget.router.routerDelegate.state.matchedLocation;
+            if (location != routeFocus) {
+              _navigateToFocus();
+            }
+          }
         }
       },
     );
@@ -88,5 +111,24 @@ class _BreakPresenterState extends ConsumerState<BreakPresenter> {
           ),
       ],
     );
+  }
+
+  /// Pushes [routeFocus] onto the router so the running timer becomes
+  /// visible again.
+  ///
+  /// Fire-and-forget: [GoRouter.push]'s returned future only resolves when
+  /// the pushed route is later popped (like a dialog result), which does
+  /// not apply here, so it is never awaited. Both synchronous and
+  /// asynchronous failures are caught locally -- navigation is best-effort
+  /// and must never propagate into the caller's state transition.
+  void _navigateToFocus() {
+    try {
+      // ignore: discarded_futures
+      widget.router.push<void>(routeFocus).catchError((Object error) {
+        debugPrint('BreakPresenter: navigation to $routeFocus failed: $error');
+      });
+    } catch (error) {
+      debugPrint('BreakPresenter: navigation to $routeFocus failed: $error');
+    }
   }
 }
