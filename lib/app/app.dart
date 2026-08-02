@@ -28,7 +28,7 @@ class MainApp extends ConsumerWidget {
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       onGenerateTitle: (ctx) => AppLocalizations.of(ctx)!.appTitle,
-      builder: (context, child) => BreakPresenter(child: child!),
+      builder: (context, child) => BreakPresenter(router: router, child: child!),
     );
   }
 }

@@ -11,6 +11,7 @@ import 'package:pomohabits/core/preferences/preferences_providers.dart';
 import 'package:pomohabits/core/supabase/auth_providers.dart';
 import 'package:pomohabits/features/auth/presentation/sign_in_page.dart';
 import 'package:pomohabits/features/home/presentation/home_page.dart';
+import 'package:pomohabits/features/insights/presentation/insights_page.dart';
 
 void main() {
   setUpAll(() {
@@ -73,6 +74,70 @@ void main() {
 
     expect(find.byType(HomePage), findsOneWidget);
     expect(find.byType(SignInPage), findsNothing);
+  });
+
+  testWidgets('/insights resolves for a signed-in user', (tester) async {
+    final controller = StreamController<AuthState>();
+    addTearDown(controller.close);
+
+    final session = _FakeSession();
+    final router = buildRouter(
+      authStateStream: controller.stream,
+      currentSessionLookup: () => session,
+    );
+
+    final prefs = await SharedPreferences.getInstance();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          supabaseClientProvider.overrideWith((ref) => _StubClient()),
+        ],
+        child: MainApp(router: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    router.go(routeInsights);
+    // Not pumpAndSettle: InsightsPage's async providers never resolve here
+    // (the stub client has no rpc() implementation), so its loading spinner
+    // keeps animating indefinitely and pumpAndSettle would hang. A route
+    // transition settles well within a couple of frames.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.byType(InsightsPage), findsOneWidget);
+    expect(find.byType(SignInPage), findsNothing);
+  });
+
+  testWidgets('/insights redirects to sign-in when signed out', (tester) async {
+    final controller = StreamController<AuthState>();
+    addTearDown(controller.close);
+
+    final router = buildRouter(
+      authStateStream: controller.stream,
+      currentSessionLookup: () => null,
+    );
+
+    final prefs = await SharedPreferences.getInstance();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          supabaseClientProvider.overrideWith((ref) => _StubClient()),
+        ],
+        child: MainApp(router: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    router.go(routeInsights);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SignInPage), findsOneWidget);
+    expect(find.byType(InsightsPage), findsNothing);
   });
 }
 

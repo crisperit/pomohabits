@@ -6,7 +6,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/router.dart';
 import '../../../data/habit.dart';
+import '../../../data/habit_stat.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../insights/insights_controller.dart';
 import '../habits_controller.dart';
 
 class HabitsPage extends ConsumerWidget {
@@ -16,6 +18,14 @@ class HabitsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final habitsAsync = ref.watch(habitsListProvider);
+    // Stats are a secondary, best-effort signal on this primary surface: a
+    // loading or failing fetch degrades to showing no count rather than
+    // blocking or breaking the habit list (the break flow depends on it).
+    final statsAsync = ref.watch(insightsHabitStatsProvider);
+    final statsByHabitId = statsAsync.maybeWhen(
+      data: (stats) => {for (final s in stats) s.habitId: s},
+      orElse: () => <String, HabitStat>{},
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -44,12 +54,20 @@ class HabitsPage extends ConsumerWidget {
               if (alwaysShown.isNotEmpty) ...[
                 _SectionHeader(label: l10n.habitsGroupAlwaysShown),
                 for (final habit in alwaysShown)
-                  _HabitTile(habit: habit, l10n: l10n),
+                  _HabitTile(
+                    habit: habit,
+                    l10n: l10n,
+                    stat: statsByHabitId[habit.id],
+                  ),
               ],
               if (randomized.isNotEmpty) ...[
                 _SectionHeader(label: l10n.habitsGroupRandomized),
                 for (final habit in randomized)
-                  _HabitTile(habit: habit, l10n: l10n),
+                  _HabitTile(
+                    habit: habit,
+                    l10n: l10n,
+                    stat: statsByHabitId[habit.id],
+                  ),
               ],
             ],
           );
@@ -89,10 +107,14 @@ class _SectionHeader extends StatelessWidget {
 // ---------------------------------------------------------------------------
 
 class _HabitTile extends ConsumerWidget {
-  const _HabitTile({required this.habit, required this.l10n});
+  const _HabitTile({required this.habit, required this.l10n, this.stat});
 
   final Habit habit;
   final AppLocalizations l10n;
+
+  /// Completion count/last-completed for this habit. Null while the stats
+  /// fetch is loading or has failed -- in which case no count is shown.
+  final HabitStat? stat;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -106,9 +128,17 @@ class _HabitTile extends ConsumerWidget {
               ? const Icon(Icons.push_pin)
               : const Icon(Icons.task_alt),
       title: Text(habit.name),
-      subtitle: Text(
-        '${_categoryLabel(l10n, habit.category)} - '
-        '${_breakWindowLabel(l10n, habit.applicableBreakWindow)}',
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            '${_categoryLabel(l10n, habit.category)} - '
+            '${_breakWindowLabel(l10n, habit.applicableBreakWindow)}',
+          ),
+          if (stat != null)
+            Text(l10n.insightsHabitCompletionCount(stat!.completionCount)),
+        ],
       ),
       onTap: () => unawaited(context.push(routeEditHabit, extra: habit)),
       trailing: PopupMenuButton<_HabitAction>(

@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:pomohabits/core/preferences/preferences_providers.dart';
+import 'package:pomohabits/data/insights_repository.dart';
 import 'package:pomohabits/features/focus/focus_session.dart';
 import 'package:pomohabits/features/focus/focus_session_controller.dart';
 import 'package:pomohabits/features/focus/timer_config.dart';
@@ -61,6 +63,101 @@ ProviderContainer makeContainer(
       timerConfigProvider.overrideWith(() => _FixedTimerConfigNotifier(config)),
     ],
   );
+}
+
+// ---------------------------------------------------------------------------
+// Fake clock -- controllable "now" so recorded timestamps are assertable.
+// ---------------------------------------------------------------------------
+
+class FakeClock {
+  FakeClock(this._now);
+  DateTime _now;
+
+  /// Returns the current fake time. Matches the [Clock] typedef.
+  DateTime call() => _now;
+
+  void set(DateTime value) => _now = value;
+}
+
+// ---------------------------------------------------------------------------
+// Recording spy repository -- captures recordFocusSession calls without
+// touching Supabase; configurable to fail synchronously or via a rejected
+// future, to exercise the fire-and-forget error handling.
+// ---------------------------------------------------------------------------
+
+class RecordedFocusSession {
+  RecordedFocusSession({
+    required this.startedAt,
+    required this.endedAt,
+    required this.plannedSeconds,
+    required this.completed,
+    required this.label,
+  });
+
+  final DateTime startedAt;
+  final DateTime endedAt;
+  final int plannedSeconds;
+  final bool completed;
+  final String? label;
+}
+
+class SpyInsightsRepository extends InsightsRepository {
+  SpyInsightsRepository({
+    this.throwSynchronously = false,
+    this.rejectFuture = false,
+  }) : super(_FakeSupabaseClient());
+
+  /// When true, [recordFocusSession] throws before returning a future at
+  /// all -- emulating a provider lookup that fails synchronously.
+  final bool throwSynchronously;
+
+  /// When true, [recordFocusSession] returns a future that rejects.
+  final bool rejectFuture;
+
+  final List<RecordedFocusSession> calls = [];
+
+  @override
+  Future<void> recordFocusSession({
+    required DateTime startedAt,
+    required DateTime endedAt,
+    required int plannedSeconds,
+    required bool completed,
+    String? label,
+  }) {
+    calls.add(RecordedFocusSession(
+      startedAt: startedAt,
+      endedAt: endedAt,
+      plannedSeconds: plannedSeconds,
+      completed: completed,
+      label: label,
+    ));
+    if (throwSynchronously) {
+      throw StateError('spy: synchronous recorder failure');
+    }
+    if (rejectFuture) {
+      return Future<void>.error(StateError('spy: rejected recorder future'));
+    }
+    return Future<void>.value();
+  }
+}
+
+/// Never actually invoked -- [SpyInsightsRepository] overrides the one
+/// method that would touch it. Only exists to satisfy the superclass
+/// constructor, mirroring the minimal-stub shape used elsewhere in the repo
+/// (e.g. `habits_controller_test.dart`'s `_StubClient`).
+class _FakeSupabaseClient implements SupabaseClient {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// A [FocusTaskLabelNotifier] subclass that always returns a fixed label
+/// without touching SharedPreferences, mirroring [_FixedTimerConfigNotifier].
+class _FixedFocusTaskLabelNotifier extends FocusTaskLabelNotifier {
+  _FixedFocusTaskLabelNotifier(this._label);
+  final String _label;
+
+  @override
+  String build() => _label;
 }
 
 /// A [TimerConfigNotifier] subclass that always returns a fixed [TimerConfig]
@@ -482,6 +579,250 @@ void main() {
         expect(s.isRunning, isTrue);
         expect(s.remaining, const Duration(minutes: 20));
         expect(s.completedFocusSessions, 2);
+      });
+    });
+
+    group('recording focus sessions', () {
+      final t0 = DateTime.utc(2026, 1, 1, 10);
+
+      /// Builds a container wired to the fake ticker, a [FakeClock] starting
+      /// at [t0], the given [spy] repository, and a fixed focus-task [label].
+      ProviderContainer makeRecordingContainer(
+        FakeTickerFactory fake,
+        FakeClock clock,
+        SpyInsightsRepository spy, {
+        String label = '',
+      }) {
+        return ProviderContainer(
+          overrides: [
+            tickerFactoryProvider.overrideWithValue(fake.call),
+            timerConfigProvider
+                .overrideWith(() => _FixedTimerConfigNotifier(const TimerConfig.defaults())),
+            clockProvider.overrideWithValue(clock.call),
+            insightsRepositoryProvider.overrideWithValue(spy),
+            focusTaskLabelProvider
+                .overrideWith(() => _FixedFocusTaskLabelNotifier(label)),
+          ],
+        );
+      }
+
+      test(
+          'focus phase reaching zero records one row, completed true, '
+          'right plannedSeconds/startedAt/endedAt/label', () {
+        final fake = FakeTickerFactory();
+        final clock = FakeClock(t0);
+        final spy = SpyInsightsRepository();
+        final container =
+            makeRecordingContainer(fake, clock, spy, label: 'Write report');
+        addTearDown(container.dispose);
+
+        container.read(focusSessionControllerProvider.notifier).start();
+        final workDuration = const TimerConfig.defaults().workDuration;
+        final t1 = t0.add(workDuration);
+        clock.set(t1);
+        fake.tickN(workDuration.inSeconds);
+
+        expect(spy.calls, hasLength(1));
+        final call = spy.calls.single;
+        expect(call.completed, isTrue);
+        expect(call.plannedSeconds, workDuration.inSeconds);
+        expect(call.startedAt, t0);
+        expect(call.endedAt, t1);
+        expect(call.label, 'Write report');
+      });
+
+      test(
+          'pause then resume preserves the original startedAt through to '
+          'completion; elapsed spans the pause', () {
+        final fake = FakeTickerFactory();
+        final clock = FakeClock(t0);
+        final spy = SpyInsightsRepository();
+        final container = makeRecordingContainer(fake, clock, spy);
+        addTearDown(container.dispose);
+
+        final workDuration = const TimerConfig.defaults().workDuration;
+        container.read(focusSessionControllerProvider.notifier).start();
+        fake.tickN(5);
+        container.read(focusSessionControllerProvider.notifier).pause();
+
+        // An hour of wall-clock time passes while paused; resume() must not
+        // re-stamp startedAt to this later moment.
+        clock.set(t0.add(const Duration(hours: 1)));
+        container.read(focusSessionControllerProvider.notifier).resume();
+
+        final remainingTicks = workDuration.inSeconds - 5;
+        final t1 = t0.add(const Duration(hours: 1, seconds: 0)).add(
+              Duration(seconds: remainingTicks),
+            );
+        clock.set(t1);
+        fake.tickN(remainingTicks);
+
+        expect(spy.calls, hasLength(1));
+        final call = spy.calls.single;
+        expect(call.completed, isTrue);
+        expect(
+          call.startedAt,
+          t0,
+          reason: 'resume() must not re-stamp startedAt',
+        );
+        expect(call.endedAt, t1);
+        expect(
+          call.endedAt.difference(call.startedAt),
+          greaterThan(workDuration),
+          reason: 'the paused wall-clock time must show up in elapsed',
+        );
+      });
+
+      test('stop() mid-focus records one row, completed false', () {
+        final fake = FakeTickerFactory();
+        final clock = FakeClock(t0);
+        final spy = SpyInsightsRepository();
+        final container = makeRecordingContainer(fake, clock, spy);
+        addTearDown(container.dispose);
+
+        container.read(focusSessionControllerProvider.notifier).start();
+        fake.tickN(5);
+        final t1 = t0.add(const Duration(seconds: 5));
+        clock.set(t1);
+        container.read(focusSessionControllerProvider.notifier).stop();
+
+        expect(spy.calls, hasLength(1));
+        final call = spy.calls.single;
+        expect(call.completed, isFalse);
+        expect(call.plannedSeconds, const TimerConfig.defaults().workDuration.inSeconds);
+        expect(call.startedAt, t0);
+        expect(call.endedAt, t1);
+      });
+
+      test('stop() during a break records nothing further', () {
+        final fake = FakeTickerFactory();
+        final clock = FakeClock(t0);
+        final spy = SpyInsightsRepository();
+        final container = makeRecordingContainer(fake, clock, spy);
+        addTearDown(container.dispose);
+
+        container.read(focusSessionControllerProvider.notifier).start();
+        fake.tickN(const TimerConfig.defaults().workDuration.inSeconds); // -> shortBreak
+        expect(spy.calls, hasLength(1)); // the completed focus phase itself
+
+        container.read(focusSessionControllerProvider.notifier).stop();
+
+        expect(spy.calls, hasLength(1), reason: 'stopping during a break must not record');
+        expect(
+          container.read(focusSessionControllerProvider).phase,
+          FocusPhase.idle,
+        );
+      });
+
+      test('stop() from idle records nothing', () {
+        final fake = FakeTickerFactory();
+        final clock = FakeClock(t0);
+        final spy = SpyInsightsRepository();
+        final container = makeRecordingContainer(fake, clock, spy);
+        addTearDown(container.dispose);
+
+        container.read(focusSessionControllerProvider.notifier).stop();
+
+        expect(spy.calls, isEmpty);
+      });
+
+      test('endBreak() records nothing', () {
+        final fake = FakeTickerFactory();
+        final clock = FakeClock(t0);
+        final spy = SpyInsightsRepository();
+        final container = makeRecordingContainer(fake, clock, spy);
+        addTearDown(container.dispose);
+
+        container.read(focusSessionControllerProvider.notifier).start();
+        fake.tickN(const TimerConfig.defaults().workDuration.inSeconds); // -> shortBreak
+        expect(spy.calls, hasLength(1)); // the completed focus phase itself
+
+        container.read(focusSessionControllerProvider.notifier).endBreak();
+
+        expect(spy.calls, hasLength(1), reason: 'endBreak() must not record');
+        expect(
+          container.read(focusSessionControllerProvider).phase,
+          FocusPhase.focus,
+        );
+      });
+
+      test(
+          'a rejecting recorder future does not throw, does not stall, and '
+          'leaves the transition identical to the success case', () {
+        final successFake = FakeTickerFactory();
+        final successContainer = makeRecordingContainer(
+          successFake,
+          FakeClock(t0),
+          SpyInsightsRepository(),
+        );
+        addTearDown(successContainer.dispose);
+        successContainer.read(focusSessionControllerProvider.notifier).start();
+        successFake.tickN(const TimerConfig.defaults().workDuration.inSeconds);
+        final expected = successContainer.read(focusSessionControllerProvider);
+
+        final fake = FakeTickerFactory();
+        final container = makeRecordingContainer(
+          fake,
+          FakeClock(t0),
+          SpyInsightsRepository(rejectFuture: true),
+        );
+        addTearDown(container.dispose);
+
+        expect(
+          () {
+            container.read(focusSessionControllerProvider.notifier).start();
+            fake.tickN(const TimerConfig.defaults().workDuration.inSeconds);
+          },
+          returnsNormally,
+        );
+
+        expect(container.read(focusSessionControllerProvider), expected);
+      });
+
+      test(
+          'a synchronously-throwing recorder is likewise swallowed and the '
+          'transition is unaffected', () {
+        final successFake = FakeTickerFactory();
+        final successContainer = makeRecordingContainer(
+          successFake,
+          FakeClock(t0),
+          SpyInsightsRepository(),
+        );
+        addTearDown(successContainer.dispose);
+        successContainer.read(focusSessionControllerProvider.notifier).start();
+        successFake.tickN(const TimerConfig.defaults().workDuration.inSeconds);
+        final expected = successContainer.read(focusSessionControllerProvider);
+
+        final fake = FakeTickerFactory();
+        final container = makeRecordingContainer(
+          fake,
+          FakeClock(t0),
+          SpyInsightsRepository(throwSynchronously: true),
+        );
+        addTearDown(container.dispose);
+
+        expect(
+          () {
+            container.read(focusSessionControllerProvider.notifier).start();
+            fake.tickN(const TimerConfig.defaults().workDuration.inSeconds);
+          },
+          returnsNormally,
+        );
+
+        expect(container.read(focusSessionControllerProvider), expected);
+      });
+
+      test('a session with no label set records a null label', () {
+        final fake = FakeTickerFactory();
+        final clock = FakeClock(t0);
+        final spy = SpyInsightsRepository();
+        final container = makeRecordingContainer(fake, clock, spy);
+        addTearDown(container.dispose);
+
+        container.read(focusSessionControllerProvider.notifier).start();
+        fake.tickN(const TimerConfig.defaults().workDuration.inSeconds);
+
+        expect(spy.calls.single.label, isNull);
       });
     });
   });
