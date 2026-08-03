@@ -8,7 +8,7 @@ test("signed-out user is redirected to sign in, then reaches the dashboard", asy
   await expect(page).toHaveURL("/auth/signin");
 
   const emailField = page.getByLabel("Email");
-  const passwordField = page.getByLabel("Password");
+  const passwordField = page.getByLabel("Password", { exact: true });
 
   await emailField.fill(email);
   await passwordField.fill(password);
