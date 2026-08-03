@@ -220,6 +220,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get focusStart => 'Start focus session';
 
   @override
+  String get homeResumeSession => 'Resume session';
+
+  @override
   String get focusPause => 'Pause';
 
   @override

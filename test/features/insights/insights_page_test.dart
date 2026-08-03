@@ -176,7 +176,8 @@ void main() {
       expect(find.text('Task: Deep work'), findsOneWidget);
     });
 
-    testWidgets('a never-completed habit renders 0 and a never string',
+    testWidgets(
+        'a never-completed habit renders a never string and no zero count',
         (tester) async {
       await _pumpInsightsPage(
         tester,
@@ -186,8 +187,28 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Completed: 0'), findsOneWidget);
+      // Drop-zero-counts rule (matches habits_page's _HabitTile): "Completed:
+      // 0" is noise, so a never-completed habit shows nothing for the count.
+      expect(find.text('Completed: 0'), findsNothing);
       expect(find.text('Never completed'), findsOneWidget);
+    });
+
+    testWidgets('a completed habit renders its non-zero count', (tester) async {
+      await _pumpInsightsPage(
+        tester,
+        sessionsValue: const AsyncData([]),
+        habitsValue: AsyncData([_habit(id: 'habit-1', name: 'Drink water')]),
+        statsValue: AsyncData([
+          HabitStat(
+            habitId: 'habit-1',
+            completionCount: 3,
+            lastCompletedAt: DateTime.utc(2026, 7, 20),
+          ),
+        ]),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Completed: 3'), findsOneWidget);
     });
 
     testWidgets('empty history renders the empty state', (tester) async {

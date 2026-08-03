@@ -161,8 +161,8 @@ void main() {
 
       expect(find.text('Drink water'), findsOneWidget);
       expect(find.text('10 pushups'), findsOneWidget);
-      expect(find.text('Daily - Both'), findsOneWidget);
-      expect(find.text('Unlimited - Short'), findsOneWidget);
+      expect(find.text('Daily · Both'), findsOneWidget);
+      expect(find.text('Unlimited · Short'), findsOneWidget);
     });
 
     testWidgets('refresh action exists in AppBar', (tester) async {
@@ -176,6 +176,14 @@ void main() {
     });
 
     testWidgets('Add FAB exists', (tester) async {
+      // Below the desktop breakpoint (~700px), the FAB is the add
+      // affordance -- pin a narrow mobile-width viewport explicitly rather
+      // than relying on the default test surface size.
+      tester.view.physicalSize = const Size(400, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
       await _pumpHabitsPage(
         tester,
         habitsValue: const AsyncData([]),
@@ -184,6 +192,44 @@ void main() {
 
       expect(find.byType(FloatingActionButton), findsOneWidget);
       expect(find.byIcon(Icons.add), findsOneWidget);
+    });
+
+    // -----------------------------------------------------------------------
+    // Desktop affordance (P10): FAB below ~700px, AppBar button above it.
+    // -----------------------------------------------------------------------
+
+    testWidgets('narrow width keeps the FAB and has no AppBar add button',
+        (tester) async {
+      tester.view.physicalSize = const Size(400, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await _pumpHabitsPage(
+        tester,
+        habitsValue: const AsyncData([]),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(FloatingActionButton), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, 'Add habit'), findsNothing);
+    });
+
+    testWidgets('wide width replaces the FAB with an AppBar add button',
+        (tester) async {
+      tester.view.physicalSize = const Size(1024, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await _pumpHabitsPage(
+        tester,
+        habitsValue: const AsyncData([]),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(FloatingActionButton), findsNothing);
+      expect(find.widgetWithText(FilledButton, 'Add habit'), findsOneWidget);
     });
 
     testWidgets('habit with icon renders emoji in leading slot', (tester) async {

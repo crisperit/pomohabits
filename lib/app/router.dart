@@ -6,7 +6,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../data/habit.dart';
 import '../features/auth/presentation/sign_in_page.dart';
-import '../features/focus/presentation/focus_page.dart';
 import '../features/habits/presentation/habit_form_page.dart';
 import '../features/habits/presentation/habits_page.dart';
 import '../features/home/presentation/home_page.dart';
@@ -17,7 +16,6 @@ const routeHome = '/home';
 const routeHabits = '/habits';
 const routeAddHabit = '/habits/new';
 const routeEditHabit = '/habits/edit';
-const routeFocus = '/focus';
 const routeInsights = '/insights';
 
 GoRouter buildRouter({
@@ -55,7 +53,6 @@ GoRouter buildRouter({
           return HabitFormPage(habit: habit);
         },
       ),
-      GoRoute(path: routeFocus, builder: (context, state) => const FocusPage()),
       GoRoute(
         path: routeInsights,
         builder: (context, state) => const InsightsPage(),
