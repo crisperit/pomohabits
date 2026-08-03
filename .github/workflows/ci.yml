@@ -74,9 +74,36 @@ jobs:
           path: landing/playwright-report
           retention-days: 7
 
-  release:
-    needs: flutter
+  # Computes the next semver from conventional-commit subjects since the last v*
+  # tag, without creating or pushing anything (dry_run: true). Kept as its own
+  # job so the flutter build below only runs when there's actually a version to
+  # build (needs.version.outputs.new_tag is empty for ci:/chore:/docs:-only pushes).
+  version:
+    needs: [flutter, landing, e2e]
     if: success() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    outputs:
+      new_tag: ${{ steps.version.outputs.new_tag }}
+      new_version: ${{ steps.version.outputs.new_version }}
+      changelog: ${{ steps.version.outputs.changelog }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compute next version from conventional commits
+        id: version
+        uses: mathieudutour/github-tag-action@v6.2
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          # tag_prefix defaults to "v" and the action only ever considers tags
+          # matching that prefix, so unrelated tags like prod-mcp-* are ignored
+          # when it looks for the previous version.
+          default_bump: false # no releasable commits -> new_tag is empty, no failure
+          dry_run: true # compute only; the tag is created by the release job below
+
+  release:
+    needs: [flutter, version]
+    if: needs.version.outputs.new_tag != ''
+    permissions:
+      contents: write
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -91,13 +118,38 @@ jobs:
           cache: true
       - run: sudo apt-get update -y && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev
       - run: flutter pub get
-      - run: flutter build linux --release --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }} --dart-define=SUPABASE_PUBLISHABLE_KEY=${{ secrets.SUPABASE_KEY }}
+      - run: >
+          flutter build linux --release
+          --build-name=${{ needs.version.outputs.new_version }}
+          --build-number=${{ github.run_number }}
+          --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }}
+          --dart-define=SUPABASE_PUBLISHABLE_KEY=${{ secrets.SUPABASE_KEY }}
       - uses: actions/upload-artifact@v4
         with:
           name: pomohabits-linux
           path: build/linux/x64/release/bundle
+      # The APK is NOT attached to the GitHub Release below: it stays a workflow
+      # artifact only, exactly as before. android/app/build.gradle.kts:37 still
+      # signs release builds with the debug keystore, so a publicly downloadable
+      # APK would not be a safe/upgradeable install. Revisit once real release
+      # signing is configured.
       - run: flutter build apk --release --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }} --dart-define=SUPABASE_PUBLISHABLE_KEY=${{ secrets.SUPABASE_KEY }}
       - uses: actions/upload-artifact@v4
         with:
           name: pomohabits-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+      - name: Zip Linux bundle for release asset
+        run: |
+          cd build/linux/x64/release/bundle
+          zip -r "$GITHUB_WORKSPACE/pomohabits-linux-${{ needs.version.outputs.new_tag }}.zip" .
+      # Only reached after a successful build above, so a build failure never
+      # leaves a tag or release pointing at a broken commit. tag_name doesn't
+      # exist yet at this point; the release API creates it at target_commitish.
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v3.0.2
+        with:
+          tag_name: ${{ needs.version.outputs.new_tag }}
+          target_commitish: ${{ github.sha }}
+          name: ${{ needs.version.outputs.new_tag }}
+          body: ${{ needs.version.outputs.changelog }}
+          files: pomohabits-linux-${{ needs.version.outputs.new_tag }}.zip
