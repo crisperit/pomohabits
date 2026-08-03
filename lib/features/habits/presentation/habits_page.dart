@@ -27,59 +27,91 @@ class HabitsPage extends ConsumerWidget {
       orElse: () => <String, HabitStat>{},
     );
 
+    // Desktop affordance (P10): above the breakpoint the add action moves
+    // into the AppBar as a labelled button; below it, the FAB remains the
+    // mobile-appropriate affordance.
+    final isDesktop = MediaQuery.sizeOf(context).width >= _desktopBreakpoint;
+
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.habitsTitle),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            tooltip: l10n.habitsRefreshTooltip,
-            onPressed: () => ref.invalidate(habitsListProvider),
-          ),
+          if (isDesktop)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: FilledButton.icon(
+                onPressed: () => unawaited(context.push(routeAddHabit)),
+                icon: const Icon(Icons.add),
+                label: Text(l10n.addHabitButton),
+              ),
+            ),
+          if (isDesktop)
+            TextButton.icon(
+              onPressed: () => ref.invalidate(habitsListProvider),
+              icon: const Icon(Icons.refresh),
+              label: Text(l10n.habitsRefreshTooltip),
+            )
+          else
+            IconButton(
+              icon: const Icon(Icons.refresh),
+              tooltip: l10n.habitsRefreshTooltip,
+              onPressed: () => ref.invalidate(habitsListProvider),
+            ),
         ],
       ),
-      body: habitsAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text(l10n.habitsLoadError)),
-        data: (habits) {
-          if (habits.isEmpty) {
-            return Center(child: Text(l10n.habitsEmpty));
-          }
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: habitsAsync.when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (e, _) => Center(child: Text(l10n.habitsLoadError)),
+            data: (habits) {
+              if (habits.isEmpty) {
+                return Center(child: Text(l10n.habitsEmpty));
+              }
 
-          final alwaysShown = habits.where((h) => h.alwaysShown).toList();
-          final randomized = habits.where((h) => !h.alwaysShown).toList();
+              final alwaysShown = habits.where((h) => h.alwaysShown).toList();
+              final randomized = habits.where((h) => !h.alwaysShown).toList();
 
-          return ListView(
-            children: [
-              if (alwaysShown.isNotEmpty) ...[
-                _SectionHeader(label: l10n.habitsGroupAlwaysShown),
-                for (final habit in alwaysShown)
-                  _HabitTile(
-                    habit: habit,
-                    l10n: l10n,
-                    stat: statsByHabitId[habit.id],
-                  ),
-              ],
-              if (randomized.isNotEmpty) ...[
-                _SectionHeader(label: l10n.habitsGroupRandomized),
-                for (final habit in randomized)
-                  _HabitTile(
-                    habit: habit,
-                    l10n: l10n,
-                    stat: statsByHabitId[habit.id],
-                  ),
-              ],
-            ],
-          );
-        },
+              return ListView(
+                children: [
+                  if (alwaysShown.isNotEmpty) ...[
+                    _SectionHeader(label: l10n.habitsGroupAlwaysShown),
+                    for (final habit in alwaysShown)
+                      _HabitTile(
+                        habit: habit,
+                        l10n: l10n,
+                        stat: statsByHabitId[habit.id],
+                      ),
+                  ],
+                  if (randomized.isNotEmpty) ...[
+                    _SectionHeader(label: l10n.habitsGroupRandomized),
+                    for (final habit in randomized)
+                      _HabitTile(
+                        habit: habit,
+                        l10n: l10n,
+                        stat: statsByHabitId[habit.id],
+                      ),
+                  ],
+                ],
+              );
+            },
+          ),
+        ),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => unawaited(context.push(routeAddHabit)),
-        child: const Icon(Icons.add),
-      ),
+      floatingActionButton: isDesktop
+          ? null
+          : FloatingActionButton(
+              onPressed: () => unawaited(context.push(routeAddHabit)),
+              child: const Icon(Icons.add),
+            ),
     );
   }
 }
+
+/// Width above which the add-habit action moves from a FAB into a labelled
+/// AppBar button (P10 desktop affordance).
+const _desktopBreakpoint = 700.0;
 
 // ---------------------------------------------------------------------------
 // Section header
@@ -92,11 +124,14 @@ class _SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+      padding: const EdgeInsets.fromLTRB(16, 28, 16, 8),
       child: Text(
         label,
-        style: Theme.of(context).textTheme.titleSmall,
+        style: theme.textTheme.labelLarge?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
       ),
     );
   }
@@ -118,6 +153,13 @@ class _HabitTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    // Row-meta token (P5): bodySmall + onSurfaceVariant, so the facet line
+    // reads as secondary metadata rather than another body-text row.
+    final metaStyle = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+
     return ListTile(
       leading: habit.icon != null
           ? Text(
@@ -133,11 +175,15 @@ class _HabitTile extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            '${_categoryLabel(l10n, habit.category)} - '
+            '${_categoryLabel(l10n, habit.category)} · '
             '${_breakWindowLabel(l10n, habit.applicableBreakWindow)}',
+            style: metaStyle,
           ),
-          if (stat != null)
-            Text(l10n.insightsHabitCompletionCount(stat!.completionCount)),
+          if (stat != null && stat!.completionCount > 0)
+            Text(
+              l10n.insightsHabitCompletionCount(stat!.completionCount),
+              style: metaStyle,
+            ),
         ],
       ),
       onTap: () => unawaited(context.push(routeEditHabit, extra: habit)),

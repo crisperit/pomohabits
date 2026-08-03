@@ -26,25 +26,30 @@ class InsightsPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.insightsTitle)),
-      body: RefreshIndicator(
-        onRefresh: () async {
-          ref.invalidate(insightsSessionsProvider);
-          ref.invalidate(insightsHabitStatsProvider);
-          ref.invalidate(habitsListProvider);
-          await Future.wait([
-            ref.read(insightsSessionsProvider.future),
-            ref.read(insightsHabitStatsProvider.future),
-            ref.read(habitsListProvider.future),
-          ]);
-        },
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          children: [
-            _SectionHeader(label: l10n.insightsSessionsSectionTitle),
-            ..._buildSessionsSection(l10n, sessionsAsync, locale),
-            _SectionHeader(label: l10n.insightsHabitsSectionTitle),
-            ..._buildHabitsSection(l10n, habitsAsync, statsAsync, locale),
-          ],
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: RefreshIndicator(
+            onRefresh: () async {
+              ref.invalidate(insightsSessionsProvider);
+              ref.invalidate(insightsHabitStatsProvider);
+              ref.invalidate(habitsListProvider);
+              await Future.wait([
+                ref.read(insightsSessionsProvider.future),
+                ref.read(insightsHabitStatsProvider.future),
+                ref.read(habitsListProvider.future),
+              ]);
+            },
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: [
+                _SectionHeader(label: l10n.insightsSessionsSectionTitle),
+                ..._buildSessionsSection(l10n, sessionsAsync, locale),
+                _SectionHeader(label: l10n.insightsHabitsSectionTitle),
+                ..._buildHabitsSection(l10n, habitsAsync, statsAsync, locale),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -115,11 +120,14 @@ class _SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+      padding: const EdgeInsets.fromLTRB(16, 28, 16, 8),
       child: Text(
         label,
-        style: Theme.of(context).textTheme.titleSmall,
+        style: theme.textTheme.labelLarge?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
       ),
     );
   }
@@ -172,23 +180,64 @@ class _SessionTile extends StatelessWidget {
     final formattedStart =
         DateFormat.yMd(locale).add_Hm().format(session.startedAt.toLocal());
 
+    // P6: the task label is the meaningful identifier for a session, so it
+    // takes the title slot; the timestamp demotes to metadata. Sessions with
+    // no label fall back to the timestamp as the title.
     return ListTile(
       leading: Icon(
         session.completed ? Icons.check_circle : Icons.timelapse,
       ),
-      title: Text(formattedStart),
+      title: Text(
+        label != null ? l10n.insightsSessionTaskLabel(label) : formattedStart,
+      ),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (label != null) Text(formattedStart),
           Text(formatRemaining(session.elapsed)),
-          if (label != null) Text(l10n.insightsSessionTaskLabel(label)),
         ],
       ),
-      trailing: Text(
-        session.completed
+      trailing: _StatusPill(
+        label: session.completed
             ? l10n.insightsSessionCompleted
             : l10n.insightsSessionEndedEarly,
+        completed: session.completed,
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Status pill (P7)
+// ---------------------------------------------------------------------------
+
+/// Small filled pill for a session's completion status, using the
+/// secondary/error container roles instead of a bare trailing [Text].
+class _StatusPill extends StatelessWidget {
+  const _StatusPill({required this.label, required this.completed});
+
+  final String label;
+  final bool completed;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: completed
+            ? colorScheme.secondaryContainer
+            : colorScheme.errorContainer,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: completed
+                  ? colorScheme.onSecondaryContainer
+                  : colorScheme.onErrorContainer,
+            ),
       ),
     );
   }
@@ -227,7 +276,11 @@ class _HabitStatTile extends StatelessWidget {
           : const Icon(Icons.task_alt),
       title: Text(habit.name),
       subtitle: Text(lastCompletedText),
-      trailing: Text(l10n.insightsHabitCompletionCount(count)),
+      // Drop-zero-counts rule (matches habits_page's _HabitTile): "Completed:
+      // 0" is noise, not signal, so a never-completed habit shows nothing
+      // here rather than repeating what lastCompletedText already says.
+      trailing:
+          count > 0 ? Text(l10n.insightsHabitCompletionCount(count)) : null,
     );
   }
 }

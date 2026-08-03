@@ -221,6 +221,9 @@ class AppLocalizationsPl extends AppLocalizations {
   String get focusStart => 'Rozpocznij sesję skupienia';
 
   @override
+  String get homeResumeSession => 'Wróć do sesji';
+
+  @override
   String get focusPause => 'Wstrzymaj';
 
   @override
