@@ -303,6 +303,35 @@ void main() {
         expect(find.text('Always shown'), findsNothing);
         expect(find.text('Your pick for this break'), findsNothing);
       });
+
+      // Regression test for FR-011: an empty randomized pool must still
+      // surface the built-in suggestion even when always-shown habits exist
+      // -- the redesign once let always-shown habits silently take the
+      // spotlight instead, dropping the suggestion entirely.
+      testWidgets(
+          'renders suggestion as spotlight with always-shown habits as '
+          'secondary row when randomized pool is empty', (tester) async {
+        final habits = [
+          _habit(name: 'Drink water', alwaysShown: true),
+          _habit(name: 'Stretch', alwaysShown: true),
+        ];
+
+        await _pump(
+          tester,
+          sessionState: _shortBreakState,
+          habitsValue: AsyncData(habits),
+        );
+        await tester.pumpAndSettle();
+
+        // Built-in suggestion must still render as the spotlight.
+        expect(find.text('Try this'), findsOneWidget);
+        // Always-shown habits are demoted to the secondary row, not dropped.
+        expect(find.text('Always shown'), findsOneWidget);
+        expect(find.text('Drink water'), findsOneWidget);
+        expect(find.text('Stretch'), findsOneWidget);
+        // No randomized pick exists in this scenario.
+        expect(find.text('Your pick for this break'), findsNothing);
+      });
     });
 
     group('content: never blank (loading/error states)', () {
@@ -490,11 +519,17 @@ void main() {
         // The outline icon should be gone (button removed when completed).
         expect(find.byIcon(Icons.check_circle_outline), findsNothing);
 
-        // Title should have strike-through decoration; verify via widget tree.
-        final titleWidget = tester.widget<Text>(find.text('Drink water'));
+        // Completion now reads as colour + motion (an AnimatedContainer
+        // tint to tertiaryContainer) instead of a static strikethrough --
+        // verify the completed tile's container animates to that tone.
+        final colorScheme =
+            Theme.of(tester.element(find.text('Drink water'))).colorScheme;
+        final tileContainer = tester.widget<AnimatedContainer>(
+          find.byType(AnimatedContainer),
+        );
         expect(
-          titleWidget.style?.decoration,
-          TextDecoration.lineThrough,
+          (tileContainer.decoration as BoxDecoration?)?.color,
+          colorScheme.tertiaryContainer,
         );
       });
 
@@ -526,10 +561,9 @@ void main() {
         await tester.pump();
 
         // The guard is enforced at two levels:
-        //   1. UI-level: the optimistic setState immediately replaces the
-        //      mark-complete button with the completed tile, so the button no
-        //      longer exists in the widget tree. A second tap cannot reach the
-        //      handler because the target widget is structurally absent.
+        //   1. UI-level: the optimistic setState immediately swaps the icon
+        //      to check_circle and sets the IconButton's onPressed to null,
+        //      so a second tap would land on a disabled button (a no-op).
         //   2. Code-level: _markComplete has an early-return if the id is
         //      already in _completedHabitIds (_completedHabitIds.contains(id)).
         //      This is the backstop for any code path that bypasses the UI.
@@ -538,12 +572,9 @@ void main() {
         // completed state (check_circle) is in its place.
         expect(find.byIcon(Icons.check_circle_outline), findsNothing);
         expect(find.byIcon(Icons.check_circle), findsOneWidget);
-        // No second tester.tap is attempted: tester.tap on a finder that
-        // matches zero widgets throws "could not find any matching widgets"
-        // regardless of warnIfMissed (that flag only suppresses the warning
-        // when a widget IS found but the hit-test misses). The structural
-        // absence proven above IS the guard test: the button simply does not
-        // exist for a second tap to land on.
+        // No second tester.tap is attempted: the check_circle_outline finder
+        // now matches zero widgets (the icon has swapped to check_circle), so
+        // tester.tap there would throw "could not find any matching widgets".
 
         // Unblock the repository and let everything settle.
         completer.complete();

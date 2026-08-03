@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -14,8 +16,8 @@ import 'package:pomohabits/data/habit.dart';
 import 'package:pomohabits/features/focus/focus_session.dart';
 import 'package:pomohabits/features/focus/focus_session_controller.dart';
 import 'package:pomohabits/features/focus/fullscreen_controller.dart';
-import 'package:pomohabits/features/focus/presentation/focus_page.dart';
 import 'package:pomohabits/features/habits/habits_controller.dart';
+import 'package:pomohabits/features/habits/presentation/habits_page.dart';
 import 'package:pomohabits/features/home/presentation/home_page.dart';
 
 // ---------------------------------------------------------------------------
@@ -29,6 +31,10 @@ class _FakeFocusController extends FocusSessionController {
   _FakeFocusController(this._initial);
 
   final FocusSessionState _initial;
+
+  /// Records [endBreak] calls -- e.g. so a test can confirm the Escape
+  /// shortcut reached BreakScreen's binding in the real router topology.
+  int endBreakCalls = 0;
 
   @override
   FocusSessionState build() => _initial;
@@ -53,7 +59,7 @@ class _FakeFocusController extends FocusSessionController {
   void reset() {}
 
   @override
-  void endBreak() {}
+  void endBreak() => endBreakCalls++;
 }
 
 // ---------------------------------------------------------------------------
@@ -127,6 +133,7 @@ Future<_FakeFocusController> _pumpSignedIn(
   WidgetTester tester, {
   required GoRouter router,
   required FocusSessionState initialState,
+  List<Habit> habits = const [],
 }) async {
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
@@ -139,7 +146,7 @@ Future<_FakeFocusController> _pumpSignedIn(
         supabaseClientProvider.overrideWith((ref) => _StubClient()),
         fullscreenControllerProvider.overrideWithValue(NoopFullscreenController()),
         focusSessionControllerProvider.overrideWith(() => fake),
-        habitsListProvider.overrideWith((ref) async => <Habit>[]),
+        habitsListProvider.overrideWith((ref) async => habits),
       ],
       child: MainApp(router: router),
     ),
@@ -147,6 +154,18 @@ Future<_FakeFocusController> _pumpSignedIn(
   await tester.pumpAndSettle();
   return fake;
 }
+
+/// Builds a minimal always-shown habit for the production-topology regression
+/// tests below (mirrors `_habit` in break_screen_test.dart).
+Habit _habit({required String name, required bool alwaysShown}) => Habit(
+      id: name,
+      name: name,
+      category: HabitCategory.daily,
+      applicableBreakWindow: HabitBreakWindow.both,
+      alwaysShown: alwaysShown,
+      createdAt: DateTime(2024),
+      updatedAt: DateTime(2024),
+    );
 
 GoRouter _signedInRouter() {
   final session = _FakeSession();
@@ -156,7 +175,7 @@ GoRouter _signedInRouter() {
   );
 }
 
-/// Mirrors the location check inside `BreakPresenter._navigateToFocus`:
+/// Mirrors the location check inside `BreakPresenter._returnToHome`:
 /// `currentConfiguration.uri` only reflects declarative matches, not
 /// imperative pushes, so `routerDelegate.state.matchedLocation` (built from
 /// `currentConfiguration.last`) is used instead.
@@ -166,8 +185,8 @@ String _currentLocation(GoRouter router) =>
 void main() {
   group('BreakPresenter', () {
     testWidgets(
-        'a break ending while the user is on a non-focus route navigates to '
-        'routeFocus', (tester) async {
+        'a break ending while the user navigated to a pushed route (Habits) '
+        'returns to routeHome, clearing that pushed route', (tester) async {
       final router = _signedInRouter();
       final fake = await _pumpSignedIn(
         tester,
@@ -175,35 +194,43 @@ void main() {
         initialState: _idleState,
       );
       expect(_currentLocation(router), routeHome);
+
+      // Navigate away to a pushed route while the timer would still be
+      // running on Home underneath.
+      // Not awaited: GoRouter.push's future only resolves when the pushed
+      // route is later popped, which never happens in this test.
+      unawaited(router.push(routeHabits));
+      await tester.pumpAndSettle();
+      expect(_currentLocation(router), routeHabits);
+      expect(find.byType(HabitsPage), findsOneWidget);
 
       // Enter a break -- no navigation yet.
       fake.emit(_shortBreakState);
       await tester.pumpAndSettle();
-      expect(_currentLocation(router), routeHome);
+      expect(_currentLocation(router), routeHabits);
 
-      // Leave the break naturally (advance to the next focus phase).
+      // Leave the break naturally (advance to the next focus phase). Home
+      // now owns the running timer, so ending the break should return there
+      // and clear the pushed Habits route rather than stacking a route on
+      // top of it.
       fake.emit(_nextFocusState);
       await tester.pumpAndSettle();
 
-      expect(_currentLocation(router), routeFocus);
-      expect(find.byType(FocusPage), findsOneWidget);
+      expect(_currentLocation(router), routeHome);
+      expect(find.byType(HomePage), findsOneWidget);
+      expect(find.byType(HabitsPage), findsNothing);
     });
 
     testWidgets(
-        'a break ending while already on routeFocus does NOT navigate (no '
-        'duplicate page pushed)', (tester) async {
+        'a break ending while already on routeHome does NOT re-navigate (no '
+        'duplicate match pushed)', (tester) async {
       final router = _signedInRouter();
       final fake = await _pumpSignedIn(
         tester,
         router: router,
         initialState: _idleState,
       );
-
-      // Not awaited: GoRouter.push's future only resolves when the pushed
-      // route is later popped, which never happens in this test.
-      unawaited(router.push(routeFocus));
-      await tester.pumpAndSettle();
-      expect(_currentLocation(router), routeFocus);
+      expect(_currentLocation(router), routeHome);
       final stackDepthBefore =
           router.routerDelegate.currentConfiguration.matches.length;
 
@@ -212,13 +239,13 @@ void main() {
       fake.emit(_nextFocusState);
       await tester.pumpAndSettle();
 
-      expect(_currentLocation(router), routeFocus);
+      expect(_currentLocation(router), routeHome);
       expect(
         router.routerDelegate.currentConfiguration.matches.length,
         stackDepthBefore,
-        reason: 'no duplicate FocusPage should be pushed',
+        reason: 'no duplicate match should be pushed when already on Home',
       );
-      expect(find.byType(FocusPage), findsOneWidget);
+      expect(find.byType(HomePage), findsOneWidget);
     });
 
     testWidgets('a transition to idle (Stop pressed) does not navigate',
@@ -238,7 +265,6 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(_currentLocation(router), routeHome);
-      expect(find.byType(FocusPage), findsNothing);
       expect(find.byType(HomePage), findsOneWidget);
     });
 
@@ -255,7 +281,62 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(_currentLocation(router), routeHome);
-      expect(find.byType(FocusPage), findsNothing);
+      expect(find.byType(HomePage), findsOneWidget);
+    });
+
+    // -------------------------------------------------------------------------
+    // Regression: BreakScreen mounts above the router (see BreakPresenter's
+    // class doc), so it has no Navigator-provided Overlay ancestor of its
+    // own. The mark-complete IconButtons' tooltips need one to paint --
+    // before BreakPresenter supplied its own Overlay, the real app hit
+    // "No Overlay widget found" here and the break body failed to build,
+    // which is exactly why the screen rendered blank in production. The
+    // MaterialApp.home-based harness in break_screen_test.dart never
+    // exercised this: pumping BreakScreen as a route gives it a
+    // Navigator-provided Overlay for free, masking the gap. These tests
+    // mount the real MainApp / MaterialApp.router topology instead, so they
+    // fail against pre-fix BreakPresenter and pass once it supplies its own
+    // Overlay.
+    // -------------------------------------------------------------------------
+    group('production topology (regression -- Overlay ancestry)', () {
+      testWidgets(
+          'break content (habit name, End break, mark-complete control) '
+          'renders in the real MaterialApp.router topology', (tester) async {
+        final router = _signedInRouter();
+        final fake = await _pumpSignedIn(
+          tester,
+          router: router,
+          initialState: _idleState,
+          habits: [_habit(name: 'Stretch', alwaysShown: true)],
+        );
+
+        fake.emit(_shortBreakState);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Stretch'), findsOneWidget);
+        expect(find.text('End break'), findsOneWidget);
+        expect(find.byIcon(Icons.check_circle_outline), findsOneWidget);
+      });
+
+      testWidgets(
+          'pressing Escape ends the break in the real MaterialApp.router '
+          'topology', (tester) async {
+        final router = _signedInRouter();
+        final fake = await _pumpSignedIn(
+          tester,
+          router: router,
+          initialState: _idleState,
+          habits: [_habit(name: 'Stretch', alwaysShown: true)],
+        );
+
+        fake.emit(_shortBreakState);
+        await tester.pumpAndSettle();
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pump();
+
+        expect(fake.endBreakCalls, 1);
+      });
     });
   });
 }

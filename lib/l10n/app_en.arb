@@ -282,6 +282,10 @@
   "@focusStart": {
     "description": "Button label to start a new focus session; also used as the Home entry-point button"
   },
+  "homeResumeSession": "Resume session",
+  "@homeResumeSession": {
+    "description": "Home button label shown instead of Start when a focus session is already in progress; navigates back to the running session without restarting it"
+  },
   "focusPause": "Pause",
   "@focusPause": {
     "description": "Button label to pause the running focus countdown"

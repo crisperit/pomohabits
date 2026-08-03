@@ -506,6 +506,12 @@ abstract class AppLocalizations {
   /// **'Start focus session'**
   String get focusStart;
 
+  /// Home button label shown instead of Start when a focus session is already in progress; navigates back to the running session without restarting it
+  ///
+  /// In en, this message translates to:
+  /// **'Resume session'**
+  String get homeResumeSession;
+
   /// Button label to pause the running focus countdown
   ///
   /// In en, this message translates to:
