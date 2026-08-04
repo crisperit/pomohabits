@@ -160,52 +160,60 @@ class _HabitTile extends ConsumerWidget {
       color: theme.colorScheme.onSurfaceVariant,
     );
 
-    return ListTile(
-      leading: habit.icon != null
-          ? Text(
-              habit.icon!,
-              style: const TextStyle(fontSize: 24),
-            )
-          : habit.alwaysShown
-              ? const Icon(Icons.push_pin)
-              : const Icon(Icons.task_alt),
-      title: Text(habit.name),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            '${_categoryLabel(l10n, habit.category)} · '
-            '${_breakWindowLabel(l10n, habit.applicableBreakWindow)}',
-            style: metaStyle,
-          ),
-          if (stat != null && stat!.completionCount > 0)
+    // Card treatment (theme's cardTheme: elevation 1, 12px radius) matches
+    // the break screen's rounded-container language for habit rows -- see
+    // implementation report for why this, rather than break_screen's own
+    // widgets, is the reused reference.
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        leading: habit.icon != null
+            ? Text(
+                habit.icon!,
+                style: const TextStyle(fontSize: 24),
+              )
+            : habit.alwaysShown
+                ? const Icon(Icons.push_pin)
+                : const Icon(Icons.task_alt),
+        title: Text(habit.name),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
             Text(
-              l10n.insightsHabitCompletionCount(stat!.completionCount),
+              '${_categoryLabel(l10n, habit.category)} · '
+              '${_breakWindowLabel(l10n, habit.applicableBreakWindow)}',
               style: metaStyle,
             ),
-        ],
-      ),
-      onTap: () => unawaited(context.push(routeEditHabit, extra: habit)),
-      trailing: PopupMenuButton<_HabitAction>(
-        onSelected: (action) {
-          switch (action) {
-            case _HabitAction.edit:
-              unawaited(context.push(routeEditHabit, extra: habit));
-            case _HabitAction.delete:
-              unawaited(_confirmDelete(context, ref));
-          }
-        },
-        itemBuilder: (context) => [
-          PopupMenuItem(
-            value: _HabitAction.edit,
-            child: Text(l10n.habitEditAction),
-          ),
-          PopupMenuItem(
-            value: _HabitAction.delete,
-            child: Text(l10n.habitDeleteAction),
-          ),
-        ],
+            if (stat != null && stat!.completionCount > 0)
+              Text(
+                l10n.insightsHabitCompletionCount(stat!.completionCount),
+                style: metaStyle,
+              ),
+          ],
+        ),
+        onTap: () => unawaited(context.push(routeEditHabit, extra: habit)),
+        trailing: PopupMenuButton<_HabitAction>(
+          onSelected: (action) {
+            switch (action) {
+              case _HabitAction.edit:
+                unawaited(context.push(routeEditHabit, extra: habit));
+              case _HabitAction.delete:
+                unawaited(_confirmDelete(context, ref));
+            }
+          },
+          itemBuilder: (context) => [
+            PopupMenuItem(
+              value: _HabitAction.edit,
+              child: Text(l10n.habitEditAction),
+            ),
+            PopupMenuItem(
+              value: _HabitAction.delete,
+              child: Text(l10n.habitDeleteAction),
+            ),
+          ],
+        ),
       ),
     );
   }

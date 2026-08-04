@@ -1,6 +1,6 @@
 {
   "@@locale": "en",
-  "appTitle": "Taskodoro",
+  "appTitle": "Pomohabits",
   "@appTitle": {
     "description": "Application name shown in the app bar"
   },
@@ -527,5 +527,90 @@
   "insightsHabitNeverCompleted": "Never completed",
   "@insightsHabitNeverCompleted": {
     "description": "Shown in place of a last-completed date on the Insights page when a habit has never been completed"
+  },
+  "insightsSessionsNoLabelGroup": "No label",
+  "@insightsSessionsNoLabelGroup": {
+    "description": "Title of the session group on the Insights page that collects focus sessions with no task label"
+  },
+  "insightsSessionsCeilingNote": "Aggregates are based on your last 100 recorded sessions.",
+  "@insightsSessionsCeilingNote": {
+    "description": "Note on the Insights sessions tab disclosing that aggregates only cover the most recently fetched sessions -- worded to stay true regardless of which range is selected, since a range filter can show fewer than 100 sessions even while the underlying fetch was capped"
+  },
+  "insightsSessionsEmptyInRange": "No focus sessions in this range.",
+  "@insightsSessionsEmptyInRange": {
+    "description": "Message shown in the Sessions section of the Insights page when session history exists but none falls within the selected range -- distinct from insightsSessionsEmpty, which means no sessions were ever recorded"
+  },
+  "insightsSessionGroupCompletedCount": "Completed: {count}",
+  "@insightsSessionGroupCompletedCount": {
+    "description": "Number of completed sessions within a session group on the Insights page, phrased so a bare number is grammatical in both locales",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsRangeTodayLabel": "Today",
+  "@insightsRangeTodayLabel": {
+    "description": "Segment label for the today option of the Insights range selector"
+  },
+  "insightsRangeLast7DaysLabel": "7 days",
+  "@insightsRangeLast7DaysLabel": {
+    "description": "Segment label for the rolling-7-day option of the Insights range selector"
+  },
+  "insightsRangeLast30DaysLabel": "30 days",
+  "@insightsRangeLast30DaysLabel": {
+    "description": "Segment label for the rolling-30-day option of the Insights range selector"
+  },
+  "insightsRangeAllTimeLabel": "All time",
+  "@insightsRangeAllTimeLabel": {
+    "description": "Segment label for the no-filter (all time) option of the Insights range selector"
+  },
+  "insightsSummaryTime": "Time: {duration}",
+  "@insightsSummaryTime": {
+    "description": "Total focus time shown in the Insights summary strip and on a session group; the duration placeholder is pre-formatted by the caller (mm:ss for a single session, hours-aware for an aggregate total)",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "insightsSummarySessions": "Sessions: {count}",
+  "@insightsSummarySessions": {
+    "description": "Session count shown in the Insights summary strip and on a session group, phrased so a bare number is grammatical in both locales",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsDurationSeconds": "{seconds} s",
+  "@insightsDurationSeconds": {
+    "description": "Aggregate focus-time duration under one minute (but not zero), used for Insights summary-strip and session-group totals so a genuine sub-minute session doesn't read as \"0 min\"",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsDurationMinutes": "{minutes} min",
+  "@insightsDurationMinutes": {
+    "description": "Aggregate focus-time duration under one hour, used for Insights summary-strip and session-group totals (not the mm:ss single-session countdown format)",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsDurationHoursMinutes": "{hours} h {minutes} min",
+  "@insightsDurationHoursMinutes": {
+    "description": "Aggregate focus-time duration of one hour or more, used for Insights summary-strip and session-group totals; unlike the mm:ss single-session countdown, this is not capped at 99:59",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
   }
 }

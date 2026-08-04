@@ -101,7 +101,7 @@ abstract class AppLocalizations {
   /// Application name shown in the app bar
   ///
   /// In en, this message translates to:
-  /// **'Taskodoro'**
+  /// **'Pomohabits'**
   String get appTitle;
 
   /// Title of the Settings page
@@ -817,6 +817,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Never completed'**
   String get insightsHabitNeverCompleted;
+
+  /// Title of the session group on the Insights page that collects focus sessions with no task label
+  ///
+  /// In en, this message translates to:
+  /// **'No label'**
+  String get insightsSessionsNoLabelGroup;
+
+  /// Note on the Insights sessions tab disclosing that aggregates only cover the most recently fetched sessions -- worded to stay true regardless of which range is selected, since a range filter can show fewer than 100 sessions even while the underlying fetch was capped
+  ///
+  /// In en, this message translates to:
+  /// **'Aggregates are based on your last 100 recorded sessions.'**
+  String get insightsSessionsCeilingNote;
+
+  /// Message shown in the Sessions section of the Insights page when session history exists but none falls within the selected range -- distinct from insightsSessionsEmpty, which means no sessions were ever recorded
+  ///
+  /// In en, this message translates to:
+  /// **'No focus sessions in this range.'**
+  String get insightsSessionsEmptyInRange;
+
+  /// Number of completed sessions within a session group on the Insights page, phrased so a bare number is grammatical in both locales
+  ///
+  /// In en, this message translates to:
+  /// **'Completed: {count}'**
+  String insightsSessionGroupCompletedCount(int count);
+
+  /// Segment label for the today option of the Insights range selector
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get insightsRangeTodayLabel;
+
+  /// Segment label for the rolling-7-day option of the Insights range selector
+  ///
+  /// In en, this message translates to:
+  /// **'7 days'**
+  String get insightsRangeLast7DaysLabel;
+
+  /// Segment label for the rolling-30-day option of the Insights range selector
+  ///
+  /// In en, this message translates to:
+  /// **'30 days'**
+  String get insightsRangeLast30DaysLabel;
+
+  /// Segment label for the no-filter (all time) option of the Insights range selector
+  ///
+  /// In en, this message translates to:
+  /// **'All time'**
+  String get insightsRangeAllTimeLabel;
+
+  /// Total focus time shown in the Insights summary strip and on a session group; the duration placeholder is pre-formatted by the caller (mm:ss for a single session, hours-aware for an aggregate total)
+  ///
+  /// In en, this message translates to:
+  /// **'Time: {duration}'**
+  String insightsSummaryTime(String duration);
+
+  /// Session count shown in the Insights summary strip and on a session group, phrased so a bare number is grammatical in both locales
+  ///
+  /// In en, this message translates to:
+  /// **'Sessions: {count}'**
+  String insightsSummarySessions(int count);
+
+  /// Aggregate focus-time duration under one minute (but not zero), used for Insights summary-strip and session-group totals so a genuine sub-minute session doesn't read as "0 min"
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds} s'**
+  String insightsDurationSeconds(int seconds);
+
+  /// Aggregate focus-time duration under one hour, used for Insights summary-strip and session-group totals (not the mm:ss single-session countdown format)
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String insightsDurationMinutes(int minutes);
+
+  /// Aggregate focus-time duration of one hour or more, used for Insights summary-strip and session-group totals; unlike the mm:ss single-session countdown, this is not capped at 99:59
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h {minutes} min'**
+  String insightsDurationHoursMinutes(int hours, int minutes);
 }
 
 class _AppLocalizationsDelegate

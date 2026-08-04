@@ -1,6 +1,6 @@
 {
   "@@locale": "pl",
-  "appTitle": "Taskodoro",
+  "appTitle": "Pomohabits",
   "settingsTitle": "Ustawienia",
   "themeLabel": "Motyw",
   "themeSystem": "Auto",
@@ -119,5 +119,18 @@
   "insightsSessionTaskLabel": "Zadanie: {label}",
   "insightsHabitCompletionCount": "Ukończono: {count}",
   "insightsHabitLastCompleted": "Ostatnio ukończono: {date}",
-  "insightsHabitNeverCompleted": "Nigdy nie ukończono"
+  "insightsHabitNeverCompleted": "Nigdy nie ukończono",
+  "insightsSessionsNoLabelGroup": "Bez etykiety",
+  "insightsSessionsCeilingNote": "Podsumowania uwzględniają tylko ostatnie 100 zarejestrowanych sesji.",
+  "insightsSessionsEmptyInRange": "Brak sesji skupienia w tym zakresie.",
+  "insightsSessionGroupCompletedCount": "Ukończono: {count}",
+  "insightsRangeTodayLabel": "Dzisiaj",
+  "insightsRangeLast7DaysLabel": "7 dni",
+  "insightsRangeLast30DaysLabel": "30 dni",
+  "insightsRangeAllTimeLabel": "Cały okres",
+  "insightsSummaryTime": "Czas: {duration}",
+  "insightsSummarySessions": "Sesje: {count}",
+  "insightsDurationSeconds": "{seconds} s",
+  "insightsDurationMinutes": "{minutes} min",
+  "insightsDurationHoursMinutes": "{hours} godz. {minutes} min"
 }

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../core/theme/app_theme.dart';
+
 class ErrorApp extends StatelessWidget {
   const ErrorApp({required this.message, super.key});
 
@@ -9,7 +11,8 @@ class ErrorApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Pomohabits - Configuration Error',
-      theme: ThemeData(useMaterial3: true),
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
       home: Scaffold(
         body: SingleChildScrollView(
           child: Center(
@@ -18,7 +21,13 @@ class ErrorApp extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.error_outline, size: 64, color: Colors.red),
+                  Builder(
+                    builder: (context) => Icon(
+                      Icons.error_outline,
+                      size: 64,
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
                   const SizedBox(height: 16),
                   const SelectableText(
                     'Pomohabits could not start',
