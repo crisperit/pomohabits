@@ -9,7 +9,7 @@ class AppLocalizationsPl extends AppLocalizations {
   AppLocalizationsPl([String locale = 'pl']) : super(locale);
 
   @override
-  String get appTitle => 'Taskodoro';
+  String get appTitle => 'Pomohabits';
 
   @override
   String get settingsTitle => 'Ustawienia';
@@ -392,4 +392,57 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get insightsHabitNeverCompleted => 'Nigdy nie ukończono';
+
+  @override
+  String get insightsSessionsNoLabelGroup => 'Bez etykiety';
+
+  @override
+  String get insightsSessionsCeilingNote =>
+      'Podsumowania uwzględniają tylko ostatnie 100 zarejestrowanych sesji.';
+
+  @override
+  String get insightsSessionsEmptyInRange =>
+      'Brak sesji skupienia w tym zakresie.';
+
+  @override
+  String insightsSessionGroupCompletedCount(int count) {
+    return 'Ukończono: $count';
+  }
+
+  @override
+  String get insightsRangeTodayLabel => 'Dzisiaj';
+
+  @override
+  String get insightsRangeLast7DaysLabel => '7 dni';
+
+  @override
+  String get insightsRangeLast30DaysLabel => '30 dni';
+
+  @override
+  String get insightsRangeAllTimeLabel => 'Cały okres';
+
+  @override
+  String insightsSummaryTime(String duration) {
+    return 'Czas: $duration';
+  }
+
+  @override
+  String insightsSummarySessions(int count) {
+    return 'Sesje: $count';
+  }
+
+  @override
+  String insightsDurationSeconds(int seconds) {
+    return '$seconds s';
+  }
+
+  @override
+  String insightsDurationMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String insightsDurationHoursMinutes(int hours, int minutes) {
+    return '$hours godz. $minutes min';
+  }
 }

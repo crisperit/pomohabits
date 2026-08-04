@@ -19,6 +19,18 @@ Future<void> main() async {
   // paths are unaffected.
   if (!kIsWeb && (Platform.isLinux || Platform.isWindows || Platform.isMacOS)) {
     await windowManager.ensureInitialized();
+
+    // Minimum width keeps the ~400px-wide forms (sign-in, habit form, focus
+    // task field) from clipping.
+    const windowOptions = WindowOptions(
+      size: Size(900, 700),
+      minimumSize: Size(480, 600),
+      center: true,
+    );
+    await windowManager.waitUntilReadyToShow(windowOptions, () async {
+      await windowManager.show();
+      await windowManager.focus();
+    });
   }
 
   try {
