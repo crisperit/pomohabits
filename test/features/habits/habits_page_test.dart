@@ -441,6 +441,90 @@ void main() {
     });
 
     // -----------------------------------------------------------------------
+    // Two-column layout (T5): above _twoColumnBreakpoint (960px), habit
+    // cards within a section flow two-up instead of one per row.
+    // -----------------------------------------------------------------------
+
+    testWidgets('wide width shows two habit cards side by side',
+        (tester) async {
+      tester.view.physicalSize = const Size(1200, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final habits = [
+        Habit(
+          id: 'id-1',
+          name: 'Drink water',
+          category: HabitCategory.daily,
+          applicableBreakWindow: HabitBreakWindow.both,
+          alwaysShown: true,
+          createdAt: DateTime(2026),
+          updatedAt: DateTime(2026),
+        ),
+        Habit(
+          id: 'id-2',
+          name: '10 pushups',
+          category: HabitCategory.unlimited,
+          applicableBreakWindow: HabitBreakWindow.short,
+          alwaysShown: true,
+          createdAt: DateTime(2026),
+          updatedAt: DateTime(2026),
+        ),
+      ];
+
+      await _pumpHabitsPage(tester, habitsValue: AsyncData(habits));
+      await tester.pumpAndSettle();
+
+      final firstTopLeft = tester.getTopLeft(find.text('Drink water'));
+      final secondTopLeft = tester.getTopLeft(find.text('10 pushups'));
+
+      // Same row (equal top offset), different columns (different left
+      // offset).
+      expect(firstTopLeft.dy, secondTopLeft.dy);
+      expect(firstTopLeft.dx, isNot(secondTopLeft.dx));
+    });
+
+    testWidgets('narrow width keeps habit cards in a single column',
+        (tester) async {
+      tester.view.physicalSize = const Size(400, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final habits = [
+        Habit(
+          id: 'id-1',
+          name: 'Drink water',
+          category: HabitCategory.daily,
+          applicableBreakWindow: HabitBreakWindow.both,
+          alwaysShown: true,
+          createdAt: DateTime(2026),
+          updatedAt: DateTime(2026),
+        ),
+        Habit(
+          id: 'id-2',
+          name: '10 pushups',
+          category: HabitCategory.unlimited,
+          applicableBreakWindow: HabitBreakWindow.short,
+          alwaysShown: true,
+          createdAt: DateTime(2026),
+          updatedAt: DateTime(2026),
+        ),
+      ];
+
+      await _pumpHabitsPage(tester, habitsValue: AsyncData(habits));
+      await tester.pumpAndSettle();
+
+      final firstTopLeft = tester.getTopLeft(find.text('Drink water'));
+      final secondTopLeft = tester.getTopLeft(find.text('10 pushups'));
+
+      // Same column (equal left offset), stacked (second is lower).
+      expect(firstTopLeft.dx, secondTopLeft.dx);
+      expect(firstTopLeft.dy, lessThan(secondTopLeft.dy));
+    });
+
+    // -----------------------------------------------------------------------
     // Overflow menu tests
     // -----------------------------------------------------------------------
 

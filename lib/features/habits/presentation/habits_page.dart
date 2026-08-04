@@ -60,43 +60,58 @@ class HabitsPage extends ConsumerWidget {
         ],
       ),
       body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: habitsAsync.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (e, _) => Center(child: Text(l10n.habitsLoadError)),
-            data: (habits) {
-              if (habits.isEmpty) {
-                return Center(child: Text(l10n.habitsEmpty));
-              }
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            // Two-column switch (same LayoutBuilder-+-private-breakpoint
+            // idiom as insights_page's _summaryStackBreakpoint). Kept well
+            // above _desktopBreakpoint (700, which only moves the add
+            // action into the AppBar): two columns need roughly double the
+            // single-column content width below to avoid squeezing each
+            // card, so this triggers later than the FAB/AppBar switch.
+            final isTwoColumn = constraints.maxWidth >= _twoColumnBreakpoint;
+            return ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: isTwoColumn ? _twoColumnMaxWidth : 720,
+              ),
+              child: habitsAsync.when(
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (e, _) => Center(child: Text(l10n.habitsLoadError)),
+                data: (habits) {
+                  if (habits.isEmpty) {
+                    return Center(child: Text(l10n.habitsEmpty));
+                  }
 
-              final alwaysShown = habits.where((h) => h.alwaysShown).toList();
-              final randomized = habits.where((h) => !h.alwaysShown).toList();
+                  final alwaysShown =
+                      habits.where((h) => h.alwaysShown).toList();
+                  final randomized =
+                      habits.where((h) => !h.alwaysShown).toList();
 
-              return ListView(
-                children: [
-                  if (alwaysShown.isNotEmpty) ...[
-                    _SectionHeader(label: l10n.habitsGroupAlwaysShown),
-                    for (final habit in alwaysShown)
-                      _HabitTile(
-                        habit: habit,
-                        l10n: l10n,
-                        stat: statsByHabitId[habit.id],
-                      ),
-                  ],
-                  if (randomized.isNotEmpty) ...[
-                    _SectionHeader(label: l10n.habitsGroupRandomized),
-                    for (final habit in randomized)
-                      _HabitTile(
-                        habit: habit,
-                        l10n: l10n,
-                        stat: statsByHabitId[habit.id],
-                      ),
-                  ],
-                ],
-              );
-            },
-          ),
+                  return ListView(
+                    children: [
+                      if (alwaysShown.isNotEmpty) ...[
+                        _SectionHeader(label: l10n.habitsGroupAlwaysShown),
+                        ..._buildHabitCards(
+                          habits: alwaysShown,
+                          twoColumn: isTwoColumn,
+                          l10n: l10n,
+                          statsByHabitId: statsByHabitId,
+                        ),
+                      ],
+                      if (randomized.isNotEmpty) ...[
+                        _SectionHeader(label: l10n.habitsGroupRandomized),
+                        ..._buildHabitCards(
+                          habits: randomized,
+                          twoColumn: isTwoColumn,
+                          l10n: l10n,
+                          statsByHabitId: statsByHabitId,
+                        ),
+                      ],
+                    ],
+                  );
+                },
+              ),
+            );
+          },
         ),
       ),
       floatingActionButton: isDesktop
@@ -107,11 +122,79 @@ class HabitsPage extends ConsumerWidget {
             ),
     );
   }
+
+  /// Renders a section's habits as one card per row, or -- above
+  /// [_twoColumnBreakpoint] -- as rows of two equal-width cards via
+  /// [Expanded] (a lone trailing habit gets a [Spacer] partner so its card
+  /// stays the same width rather than stretching full-width). This stays
+  /// inside the existing [ListView] rather than a CustomScrollView +
+  /// SliverGrid: each row's height is intrinsic (Card/ListTile don't need
+  /// bounded height), so there's no unbounded-height/intrinsic-size hazard
+  /// to design around, and pairing into Rows gets equal-width columns for
+  /// free instead of computing pixel widths for a Wrap.
+  List<Widget> _buildHabitCards({
+    required List<Habit> habits,
+    required bool twoColumn,
+    required AppLocalizations l10n,
+    required Map<String, HabitStat> statsByHabitId,
+  }) {
+    if (!twoColumn) {
+      return [
+        for (final habit in habits)
+          _HabitTile(
+            habit: habit,
+            l10n: l10n,
+            stat: statsByHabitId[habit.id],
+          ),
+      ];
+    }
+
+    final rows = <Widget>[];
+    for (var i = 0; i < habits.length; i += 2) {
+      final second = i + 1 < habits.length ? habits[i + 1] : null;
+      rows.add(
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: _HabitTile(
+                habit: habits[i],
+                l10n: l10n,
+                stat: statsByHabitId[habits[i].id],
+              ),
+            ),
+            if (second != null)
+              Expanded(
+                child: _HabitTile(
+                  habit: second,
+                  l10n: l10n,
+                  stat: statsByHabitId[second.id],
+                ),
+              )
+            else
+              const Spacer(),
+          ],
+        ),
+      );
+    }
+    return rows;
+  }
 }
 
 /// Width above which the add-habit action moves from a FAB into a labelled
 /// AppBar button (P10 desktop affordance).
 const _desktopBreakpoint = 700.0;
+
+/// Width above which the habit list switches from one card per row to two
+/// side by side. Kept well above [_desktopBreakpoint] (700, the unrelated
+/// FAB/AppBar switch): two columns need roughly double the single-column
+/// content width (720) to avoid squeezing each card, so 960 triggers later
+/// than the FAB/AppBar switch rather than at the same point.
+const _twoColumnBreakpoint = 960.0;
+
+/// Max content width once two columns are active -- 720 (the single-column
+/// width) doubled plus room for the row's internal card-margin gutter.
+const _twoColumnMaxWidth = 1080.0;
 
 // ---------------------------------------------------------------------------
 // Section header

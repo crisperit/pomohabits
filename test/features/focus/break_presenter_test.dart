@@ -16,6 +16,7 @@ import 'package:pomohabits/data/habit.dart';
 import 'package:pomohabits/features/focus/focus_session.dart';
 import 'package:pomohabits/features/focus/focus_session_controller.dart';
 import 'package:pomohabits/features/focus/fullscreen_controller.dart';
+import 'package:pomohabits/features/focus/presentation/break_screen.dart';
 import 'package:pomohabits/features/habits/habits_controller.dart';
 import 'package:pomohabits/features/habits/presentation/habits_page.dart';
 import 'package:pomohabits/features/home/presentation/home_page.dart';
@@ -36,6 +37,10 @@ class _FakeFocusController extends FocusSessionController {
   /// shortcut reached BreakScreen's binding in the real router topology.
   int endBreakCalls = 0;
 
+  /// Records [pause] calls -- e.g. so a test can confirm Home's Space
+  /// shortcut reached the controller in the real router topology.
+  int pauseCalls = 0;
+
   @override
   FocusSessionState build() => _initial;
 
@@ -47,7 +52,7 @@ class _FakeFocusController extends FocusSessionController {
   void start() {}
 
   @override
-  void pause() {}
+  void pause() => pauseCalls++;
 
   @override
   void resume() {}
@@ -282,6 +287,130 @@ void main() {
 
       expect(_currentLocation(router), routeHome);
       expect(find.byType(HomePage), findsOneWidget);
+    });
+
+    testWidgets(
+        'leaving a break fades BreakScreen out instead of removing it '
+        'instantly: still mounted mid-fade, gone once settled',
+        (tester) async {
+      final router = _signedInRouter();
+      final fake = await _pumpSignedIn(
+        tester,
+        router: router,
+        initialState: _idleState,
+      );
+
+      fake.emit(_shortBreakState);
+      await tester.pumpAndSettle();
+      expect(find.byType(BreakScreen), findsOneWidget);
+
+      // Break ends -- BreakScreen should stay mounted through the fade-out
+      // rather than vanish on this same frame.
+      fake.emit(_nextFocusState);
+      await tester.pump();
+      // Partial pump, shorter than BreakPresenter's fade duration: catches
+      // the overlay mid-transition instead of skipping straight to settled.
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byType(BreakScreen), findsOneWidget);
+
+      await tester.pumpAndSettle();
+      expect(find.byType(BreakScreen), findsNothing);
+    });
+
+    testWidgets(
+        'a tap mid-fade-out reaches the underlying page instead of the '
+        'stale BreakScreen', (tester) async {
+      final router = _signedInRouter();
+      final fake = await _pumpSignedIn(
+        tester,
+        router: router,
+        initialState: _idleState,
+      );
+
+      fake.emit(_shortBreakState);
+      await tester.pumpAndSettle();
+      expect(find.byType(BreakScreen), findsOneWidget);
+
+      // Break ends naturally -- BreakScreen stays mounted (fading out) but
+      // must stop absorbing taps the instant the phase leaves break, well
+      // before the fade animation itself finishes.
+      fake.emit(_nextFocusState);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byType(BreakScreen), findsOneWidget);
+
+      // Home (underneath, now visible through the fading overlay) is
+      // showing the running timer's Pause control, since _nextFocusState is
+      // a running focus phase.
+      await tester.tap(find.text('Pause'));
+      await tester.pump();
+
+      expect(
+        fake.pauseCalls,
+        1,
+        reason: 'tap should reach Home\'s Pause button beneath the '
+            'fading-out overlay, not be swallowed by it',
+      );
+    });
+
+    testWidgets('BreakScreen stays interactive mid-fade-in', (tester) async {
+      final router = _signedInRouter();
+      final fake = await _pumpSignedIn(
+        tester,
+        router: router,
+        initialState: _idleState,
+      );
+
+      // Enter a break -- BreakScreen fades in, but should be tappable from
+      // the very first frame, not just once the fade settles.
+      fake.emit(_shortBreakState);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byType(BreakScreen), findsOneWidget);
+
+      await tester.tap(find.text('End break'));
+      await tester.pump();
+
+      expect(
+        fake.endBreakCalls,
+        1,
+        reason: 'BreakScreen should still absorb taps mid-fade-in',
+      );
+    });
+
+    testWidgets(
+        'after a break ends naturally, HomePage regains keyboard focus so '
+        'the Space shortcut still toggles the timer',
+        (tester) async {
+      final router = _signedInRouter();
+      final fake = await _pumpSignedIn(
+        tester,
+        router: router,
+        initialState: _idleState,
+      );
+
+      fake.emit(_shortBreakState);
+      await tester.pumpAndSettle();
+      expect(find.byType(BreakScreen), findsOneWidget);
+
+      // Break ends naturally, advancing to a running focus phase -- settle
+      // the fade fully so BreakScreen is gone and Home is the only overlay
+      // entry left.
+      fake.emit(_nextFocusState);
+      await tester.pumpAndSettle();
+      expect(find.byType(BreakScreen), findsNothing);
+      expect(find.byType(HomePage), findsOneWidget);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.pump();
+
+      expect(
+        fake.pauseCalls,
+        1,
+        reason: 'Home\'s FocusNode should have regained primary focus once '
+            'the break overlay was gone, so Space reaches its '
+            'CallbackShortcuts binding and pauses the running session',
+      );
     });
 
     // -------------------------------------------------------------------------
