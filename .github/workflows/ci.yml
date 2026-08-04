@@ -87,14 +87,7 @@ jobs:
       new_version: ${{ steps.version.outputs.new_version }}
       changelog: ${{ steps.version.outputs.changelog }}
     steps:
-      # Full history (fetch-depth: 0): github-tag-action resolves the previous
-      # TAG via the GitHub API, but walks COMMITS from local git history to pick
-      # the bump. The default shallow (depth-1) checkout has no commit history
-      # to walk, so it silently sees "0 commits" and skips the release. Do not
-      # shrink this back to a shallow clone.
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
       - name: Compute next version from conventional commits
         id: version
         uses: mathieudutour/github-tag-action@a22cf08638b34d5badda920f9daf6e72c477b07b # v6.2
