@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -880,6 +881,145 @@ void main() {
           await tester.pumpAndSettle();
         },
       );
+    });
+
+    group('Space keyboard shortcut', () {
+      testWidgets('idle + Space starts the session', (tester) async {
+        final session = _FakeSession(
+          fullName: 'Test User',
+          email: 'test@example.com',
+        );
+        final stub = _StubClient(auth: _StubAuth());
+        late ProviderContainer container;
+        await _pumpHomePage(
+          tester,
+          session: session,
+          stubClient: stub,
+          tickerOverride: true,
+          captureContainer: (c) => container = c,
+        );
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.space);
+        await tester.pumpAndSettle();
+
+        expect(
+          container.read(focusSessionControllerProvider).phase,
+          FocusPhase.focus,
+        );
+      });
+
+      testWidgets('running + Space pauses the session', (tester) async {
+        final session = _FakeSession(
+          fullName: 'Test User',
+          email: 'test@example.com',
+        );
+        final stub = _StubClient(auth: _StubAuth());
+        final fake = await _pumpHomePage(
+          tester,
+          session: session,
+          stubClient: stub,
+          focusState: _runningState,
+        );
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.space);
+        await tester.pump();
+
+        expect(fake!.pauseCalls, 1);
+      });
+
+      testWidgets('paused + Space resumes the session', (tester) async {
+        final session = _FakeSession(
+          fullName: 'Test User',
+          email: 'test@example.com',
+        );
+        final stub = _StubClient(auth: _StubAuth());
+        final fake = await _pumpHomePage(
+          tester,
+          session: session,
+          stubClient: stub,
+          focusState: _pausedState,
+        );
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.space);
+        await tester.pump();
+
+        expect(fake!.resumeCalls, 1);
+      });
+
+      testWidgets(
+        'Space while the focus task field has focus types a space instead '
+        'of toggling the timer',
+        (tester) async {
+          final session = _FakeSession(
+            fullName: 'Test User',
+            email: 'test@example.com',
+          );
+          final stub = _StubClient(auth: _StubAuth());
+          final fake = await _pumpHomePage(
+            tester,
+            session: session,
+            stubClient: stub,
+            focusState: const FocusSessionState.initial(),
+          );
+
+          // Focus the field the way a real user would (a tap), then send a
+          // raw hardware Space key -- exercising the same primaryFocus guard
+          // a physical keypress would hit. (`tester.enterText` itself goes
+          // through the mocked platform text-input channel, not a key event,
+          // and per EditableText's own docs `tester.sendKeyEvent` does not
+          // drive that channel in a test -- see the `enter`-key caveat at
+          // editable_text.dart:1491 -- so the typed character can't be
+          // observed this way here; ordinary typing is unaffected because
+          // this change never touches FocusTaskField's onChanged path.)
+          await tester.tap(find.byKey(const ValueKey('focusTaskField')));
+          await tester.pump();
+
+          await tester.sendKeyEvent(LogicalKeyboardKey.space);
+          await tester.pumpAndSettle();
+
+          // The guard kept the shortcut from firing while the field had
+          // focus -- the one thing this test exists to prove.
+          expect(fake!.startCalls, 0);
+
+          // Ordinary typing (including a space) still reaches the field via
+          // its normal onChanged path, unaffected by the shortcut above.
+          await tester.enterText(
+            find.byKey(const ValueKey('focusTaskField')),
+            'a b',
+          );
+          await tester.pumpAndSettle();
+          final field = tester.widget<TextField>(
+            find.byKey(const ValueKey('focusTaskField')),
+          );
+          expect(field.controller!.text, 'a b');
+        },
+      );
+
+      testWidgets('Space during a break phase does nothing', (tester) async {
+        final session = _FakeSession(
+          fullName: 'Test User',
+          email: 'test@example.com',
+        );
+        final stub = _StubClient(auth: _StubAuth());
+        final fake = await _pumpHomePage(
+          tester,
+          session: session,
+          stubClient: stub,
+          focusState: const FocusSessionState(
+            phase: FocusPhase.shortBreak,
+            remaining: Duration(minutes: 4),
+            isRunning: true,
+            completedFocusSessions: 1,
+          ),
+        );
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.space);
+        await tester.pump();
+
+        expect(fake!.startCalls, 0);
+        expect(fake.pauseCalls, 0);
+        expect(fake.resumeCalls, 0);
+      });
     });
   });
 }
