@@ -500,6 +500,12 @@ abstract class AppLocalizations {
   /// **'Long break'**
   String get focusPhaseLongBreak;
 
+  /// Phase label shown on the Focus page during the active focus period, giving position within the configured cycle
+  ///
+  /// In en, this message translates to:
+  /// **'Session {current} of {total}'**
+  String focusSessionCounter(int current, int total);
+
   /// Button label to start a new focus session; also used as the Home entry-point button
   ///
   /// In en, this message translates to:
@@ -577,6 +583,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'End break'**
   String get breakEndButton;
+
+  /// Hint shown below the End break button noting the Escape key also ends the break
+  ///
+  /// In en, this message translates to:
+  /// **'or press Esc'**
+  String get breakEscHint;
 
   /// Button label to swap the randomized habit on the break screen for a different eligible one
   ///

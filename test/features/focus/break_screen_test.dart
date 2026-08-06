@@ -164,6 +164,7 @@ Future<_FakeFocusController> _pump(
   Completer<List<Habit>>? loadingCompleter,
   _StubHabitsRepository? stubRepo,
   String? focusTaskLabel,
+  Locale? locale,
 }) async {
   SharedPreferences.setMockInitialValues(
     focusTaskLabel == null ? {} : {'focus_task_label': focusTaskLabel},
@@ -194,6 +195,7 @@ Future<_FakeFocusController> _pump(
     ProviderScope(
       overrides: overrides,
       child: MaterialApp(
+        locale: locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: BreakScreen(isLongBreak: isLongBreak),
@@ -422,6 +424,22 @@ void main() {
         await tester.pump();
 
         expect(fakeFocus.endBreakCalls, 1);
+      });
+
+      // Regression test: the "or press Esc" hint used to be a hardcoded
+      // English literal instead of going through AppLocalizations, so it
+      // stayed in English regardless of locale. This pins the Polish locale
+      // so a future hardcoded literal fails here too.
+      testWidgets('shows the Polish Esc hint under the pl locale', (tester) async {
+        await _pump(
+          tester,
+          sessionState: _shortBreakState,
+          habitsValue: const AsyncData([]),
+          locale: const Locale('pl'),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('lub naciśnij Esc'), findsOneWidget);
       });
     });
 

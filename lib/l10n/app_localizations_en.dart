@@ -217,6 +217,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get focusPhaseLongBreak => 'Long break';
 
   @override
+  String focusSessionCounter(int current, int total) {
+    return 'Session $current of $total';
+  }
+
+  @override
   String get focusStart => 'Start focus session';
 
   @override
@@ -256,6 +261,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get breakEndButton => 'End break';
+
+  @override
+  String get breakEscHint => 'or press Esc';
 
   @override
   String get breakRollAgain => 'Roll again';

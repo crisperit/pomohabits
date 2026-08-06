@@ -278,6 +278,18 @@
   "@focusPhaseLongBreak": {
     "description": "Phase label shown on the Focus page during a long break"
   },
+  "focusSessionCounter": "Session {current} of {total}",
+  "@focusSessionCounter": {
+    "description": "Phase label shown on the Focus page during the active focus period, giving position within the configured cycle",
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "focusStart": "Start focus session",
   "@focusStart": {
     "description": "Button label to start a new focus session; also used as the Home entry-point button"
@@ -334,6 +346,10 @@
   "breakEndButton": "End break",
   "@breakEndButton": {
     "description": "Button label to dismiss the break screen and return to the focus session"
+  },
+  "breakEscHint": "or press Esc",
+  "@breakEscHint": {
+    "description": "Hint shown below the End break button noting the Escape key also ends the break"
   },
   "breakRollAgain": "Roll again",
   "@breakRollAgain": {
