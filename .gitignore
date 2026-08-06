@@ -20,7 +20,7 @@
 CLAUDE.local.md
 context/
 
-# --- appended by 10x-bootstrapper from flutter scaffold ---
+# --- Flutter scaffold ignores ---
 # Miscellaneous
 *.class
 *.log
