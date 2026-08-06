@@ -22,5 +22,5 @@ test("signed-out user is redirected to sign in, then reaches the dashboard", asy
   await page.getByRole("link", { name: "Panel" }).click();
 
   await expect(page.getByRole("heading", { name: "Panel" })).toBeVisible();
-  await expect(page.getByText(email)).toBeVisible();
+  await expect(page.getByRole("main").getByText(email)).toBeVisible();
 });

@@ -78,7 +78,9 @@ const ogImageURL = new URL("/og.png", site);
       ))
     }
     <Nav />
-    <slot />
+    <main>
+      <slot />
+    </main>
     <Footer />
   </body>
 </html>
