@@ -1,33 +1,75 @@
 ---
 import "../styles/global.css";
+import "@fontsource/instrument-serif/400.css";
+import "@fontsource-variable/instrument-sans/wght.css";
+import "@fontsource-variable/jetbrains-mono/wght.css";
 import Banner from "@/components/Banner.astro";
-import { missingConfigs } from "@/lib/config-status";
+import Nav from "@/components/site/Nav.astro";
+import Footer from "@/components/site/Footer.astro";
+import { missingConfigs, type ConfigId } from "@/lib/config-status";
+import type { Dictionary } from "@/i18n/pl";
+import { getLocale, useTranslations, alternateHref } from "@/i18n/utils";
+
+// Maps each ConfigId to its display copy in the active dictionary --
+// config-status.ts computes WHICH configs are missing, not their wording.
+const configCopyKeys: Record<ConfigId, { message: keyof Dictionary; docsLabel: keyof Dictionary }> = {
+  supabase: { message: "config.supabase.message", docsLabel: "config.supabase.docsLabel" },
+};
 
 interface Props {
   title?: string;
+  description?: string;
 }
 
-const { title = "10x Astro Starter" } = Astro.props;
+const locale = getLocale(Astro.url);
+const t = useTranslations(locale);
+const { title = t("meta.title"), description = t("meta.description") } = Astro.props;
+
+const site = Astro.site ?? new URL("https://pomohabits.pl");
+const canonicalURL = new URL(Astro.url.pathname, site);
+const plURL = new URL(locale === "pl" ? Astro.url.pathname : alternateHref(locale, Astro.url), site);
+const enURL = new URL(locale === "en" ? Astro.url.pathname : alternateHref(locale, Astro.url), site);
+const ogImageURL = new URL("/og.png", site);
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang={locale}>
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/icon-512-maskable.png" />
     <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalURL} />
+    <link rel="alternate" hreflang="pl" href={plURL} />
+    <link rel="alternate" hreflang="en" href={enURL} />
+    <link rel="alternate" hreflang="x-default" href={plURL} />
+
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonicalURL} />
+    <meta property="og:locale" content={locale === "pl" ? "pl_PL" : "en_US"} />
+    <meta property="og:image" content={ogImageURL} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageURL} />
   </head>
   <body>
+    <div class="bg-grain pointer-events-none fixed inset-0 -z-10" aria-hidden="true"></div>
+
     {
       missingConfigs.map((cfg) => (
         <Banner variant="error">
-          <strong>Uwaga:</strong> {cfg.message}
+          <strong>{t("banner.warningPrefix")}</strong> {t(configCopyKeys[cfg.id].message)}
           {cfg.docsUrl && (
             <>
               {" "}
               <a href={cfg.docsUrl} target="_blank" rel="noopener noreferrer">
-                {cfg.docsLabel ?? "Dokumentacja"}
+                {t(configCopyKeys[cfg.id].docsLabel)}
               </a>
               .
             </>
@@ -35,7 +77,9 @@ const { title = "10x Astro Starter" } = Astro.props;
         </Banner>
       ))
     }
+    <Nav />
     <slot />
+    <Footer />
   </body>
 </html>
 

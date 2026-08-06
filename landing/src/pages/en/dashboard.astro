@@ -1,0 +1,12 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import DashboardView from "@/components/dashboard/DashboardView.astro";
+import { getLocale, useTranslations } from "@/i18n/utils";
+
+const locale = getLocale(Astro.url);
+const t = useTranslations(locale);
+---
+
+<Layout title={t("dash.title")}>
+  <DashboardView />
+</Layout>

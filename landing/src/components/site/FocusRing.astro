@@ -1,0 +1,211 @@
+---
+// Plain SVG + a small <script>, not a React island: this sits above the
+// fold, so a client:load island would cost LCP for a purely decorative demo.
+// React stays reserved for the auth forms.
+import { getLocale, useTranslations } from "@/i18n/utils";
+
+const locale = getLocale(Astro.url);
+const t = useTranslations(locale);
+
+// Mirrors the Flutter timer's ring (focus_timer_view.dart): 260px box,
+// strokeWidth 6, round cap, starting at 12 o'clock.
+const SIZE = 260;
+const STROKE = 6;
+const RADIUS = (SIZE - STROKE) / 2;
+const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
+const DEMO_SECONDS = 12;
+---
+
+<div
+  class="focus-ring mx-auto"
+  style={`width:${SIZE}px;height:${SIZE}px;`}
+  data-demo-seconds={DEMO_SECONDS}
+  data-circumference={CIRCUMFERENCE}
+  data-label-focus={t("hero.ringFocus")}
+  data-label-break={t("hero.ringBreak")}
+>
+  <svg
+    width={SIZE}
+    height={SIZE}
+    viewBox={`0 0 ${SIZE} ${SIZE}`}
+    class="focus-ring__svg"
+    role="img"
+    aria-label={`${t("hero.ringFocus")} / ${t("hero.ringBreak")}`}
+  >
+    <circle cx={SIZE / 2} cy={SIZE / 2} r={RADIUS} fill="none" stroke="var(--border)" stroke-width={STROKE}></circle>
+    <circle
+      class="focus-ring__progress"
+      cx={SIZE / 2}
+      cy={SIZE / 2}
+      r={RADIUS}
+      fill="none"
+      stroke="var(--primary)"
+      stroke-width={STROKE}
+      stroke-linecap="round"
+      stroke-dasharray={CIRCUMFERENCE}
+      stroke-dashoffset="0"
+      transform={`rotate(-90 ${SIZE / 2} ${SIZE / 2})`}></circle>
+  </svg>
+
+  <div class="focus-ring__center">
+    <span class="focus-ring__label">{t("hero.ringFocus")}</span>
+    <span class="focus-ring__time">{`0:${DEMO_SECONDS.toString().padStart(2, "0")}`}</span>
+  </div>
+
+  <div class="focus-ring__habits">
+    <span class="focus-ring__habits-label">{t("hero.ringBreak")}</span>
+    <div class="focus-ring__habit-cards">
+      <span class="focus-ring__habit-card">{t("hero.habit1")}</span>
+      <span class="focus-ring__habit-card">{t("hero.habit2")}</span>
+      <span class="focus-ring__habit-card">{t("hero.habit3")}</span>
+    </div>
+  </div>
+</div>
+
+<style>
+  .focus-ring {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .focus-ring__svg {
+    display: block;
+  }
+
+  .focus-ring__progress {
+    transition:
+      stroke-dashoffset 1s linear,
+      stroke 0.4s ease;
+  }
+
+  /* :global() because .focus-ring--break is only ever added by the script
+     below, never present in this component's static markup. */
+  :global(.focus-ring--break) .focus-ring__progress {
+    stroke: var(--success);
+  }
+
+  .focus-ring__center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    font-family: var(--font-mono);
+    color: var(--foreground);
+    text-align: center;
+  }
+
+  .focus-ring__label {
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    color: var(--muted-foreground);
+  }
+
+  .focus-ring__time {
+    font-size: 2rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Reserved height/width so it fades in place with zero layout shift,
+     whether or not the break state is active. */
+  .focus-ring__habits {
+    margin-top: 1rem;
+    display: flex;
+    height: 4.5rem;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+  }
+
+  :global(.focus-ring--break) .focus-ring__habits {
+    opacity: 1;
+  }
+
+  .focus-ring__habits-label {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    color: var(--success);
+  }
+
+  .focus-ring__habit-cards {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0.4rem;
+  }
+
+  .focus-ring__habit-card {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 2.5rem;
+    padding: 0 0.6rem;
+    border-radius: var(--radius-sm);
+    background: var(--card);
+    border: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.02em;
+    color: var(--foreground);
+    white-space: nowrap;
+  }
+
+  /* Two states shown statically side by side; the script below never runs
+     under this preference. */
+  @media (prefers-reduced-motion: reduce) {
+    .focus-ring {
+      width: auto !important;
+      height: auto !important;
+      flex-direction: row;
+      align-items: flex-start;
+      gap: 2.5rem;
+    }
+    .focus-ring__center {
+      position: static;
+    }
+    .focus-ring__habits {
+      opacity: 1;
+      margin-top: 0;
+    }
+  }
+</style>
+
+<script>
+  function initFocusRing(root: HTMLElement) {
+    const demoSeconds = Number(root.dataset.demoSeconds);
+    const circumference = Number(root.dataset.circumference);
+    const labelFocus = root.dataset.labelFocus ?? "";
+    const labelBreak = root.dataset.labelBreak ?? "";
+    const progress = root.querySelector<SVGCircleElement>(".focus-ring__progress");
+    const timeEl = root.querySelector<HTMLElement>(".focus-ring__time");
+    const labelEl = root.querySelector<HTMLElement>(".focus-ring__label");
+    if (!progress || !timeEl || !labelEl || !demoSeconds || !circumference) return;
+
+    let remaining = demoSeconds;
+    let onBreak = false;
+
+    window.setInterval(() => {
+      remaining -= 1;
+      if (remaining <= 0) {
+        onBreak = !onBreak;
+        remaining = demoSeconds;
+        root.classList.toggle("focus-ring--break", onBreak);
+        labelEl.textContent = onBreak ? labelBreak : labelFocus;
+      }
+      const fraction = remaining / demoSeconds;
+      progress.style.strokeDashoffset = String(circumference * (1 - fraction));
+      timeEl.textContent = `0:${remaining.toString().padStart(2, "0")}`;
+    }, 1000);
+  }
+
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    document.querySelectorAll<HTMLElement>(".focus-ring").forEach(initFocusRing);
+  }
+</script>

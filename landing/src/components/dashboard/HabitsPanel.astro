@@ -1,0 +1,60 @@
+---
+import type { Dictionary } from "@/i18n/pl";
+import type { Locale } from "@/i18n/utils";
+import { pluralize } from "@/i18n/utils";
+import type { DashboardData } from "@/lib/dashboard-data";
+
+interface Props {
+  t: (key: keyof Dictionary) => string;
+  locale: Locale;
+  data: DashboardData;
+}
+
+const { t, locale, data } = Astro.props;
+
+// Same timezone as the day-boundary math in dashboard-data.ts, so a
+// last-completed date can't read as a different day than the one the
+// counters agree on.
+const dateFormatter = new Intl.DateTimeFormat(locale === "pl" ? "pl-PL" : "en-US", {
+  timeZone: data.timezone,
+  dateStyle: "medium",
+});
+---
+
+<section class="border-border bg-card rounded-xl border p-6">
+  <h2 class="text-xl">{t("dash.habits.title")}</h2>
+
+  {
+    data.habits.length === 0 ? (
+      <p class="text-muted-foreground mt-4 text-sm">{t("dash.habits.empty")}</p>
+    ) : (
+      <ul class="mt-4 space-y-3">
+        {data.habits.map((habit) => (
+          <li class="border-border/60 flex items-center justify-between gap-4 border-b pb-3 last:border-none last:pb-0">
+            <div>
+              <p class="flex items-center gap-2">
+                {habit.name}
+                {habit.completedToday && (
+                  <span class="bg-success/15 text-success rounded-full px-2 py-0.5 font-mono text-xs">
+                    {t("dash.habits.completedToday")}
+                  </span>
+                )}
+              </p>
+              <p class="text-muted-foreground text-xs">
+                {habit.lastCompletedAt
+                  ? t("dash.habits.lastCompleted").replace(
+                      "{date}",
+                      dateFormatter.format(new Date(habit.lastCompletedAt)),
+                    )
+                  : t("dash.habits.never")}
+              </p>
+            </div>
+            <p class="font-mono text-sm whitespace-nowrap">
+              {pluralize(locale, "dash.habits.completions", habit.completionCount)}
+            </p>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+</section>

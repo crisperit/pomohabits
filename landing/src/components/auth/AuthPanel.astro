@@ -1,0 +1,11 @@
+---
+// Shared card frame for the six auth pages (signin/signup/confirm-email, pl + en).
+// Deliberately has no heading slot of its own: confirm-email puts an emoji
+// above its heading, signin/signup don't, so each page renders its own <h1>.
+---
+
+<div class="bg-background flex min-h-screen items-center justify-center p-4">
+  <div class="border-border bg-card w-full max-w-sm rounded-lg border p-8">
+    <slot />
+  </div>
+</div>

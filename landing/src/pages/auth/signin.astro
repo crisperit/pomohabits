@@ -1,22 +1,37 @@
 ---
 import Layout from "@/layouts/Layout.astro";
+import AuthPanel from "@/components/auth/AuthPanel.astro";
 import SignInForm from "@/components/auth/SignInForm";
+import { getLocale, useTranslations, localizePath } from "@/i18n/utils";
 
+const locale = getLocale(Astro.url);
+const t = useTranslations(locale);
 const error = Astro.url.searchParams.get("error");
+
+const labels = {
+  emailLabel: t("auth.email.label"),
+  emailPlaceholder: t("auth.email.placeholder"),
+  passwordLabel: t("auth.password.label"),
+  passwordPlaceholder: t("auth.signin.passwordPlaceholder"),
+  passwordToggleShow: t("auth.passwordToggle.show"),
+  passwordToggleHide: t("auth.passwordToggle.hide"),
+  errorEmailRequired: t("auth.error.emailRequired"),
+  errorEmailInvalid: t("auth.error.emailInvalid"),
+  errorPasswordRequired: t("auth.error.passwordRequired"),
+  submitLabel: t("auth.signin.submit"),
+  pendingLabel: t("auth.signin.pending"),
+};
 ---
 
-<Layout title="Sign in">
-  <div class="bg-cosmic flex min-h-screen items-center justify-center p-4">
-    <div class="w-full max-w-sm rounded-2xl border border-white/10 bg-white/10 p-8 text-white backdrop-blur-xl">
-      <h1
-        class="mb-6 bg-gradient-to-r from-blue-200 to-purple-200 bg-clip-text text-center text-2xl font-bold text-transparent"
-      >
-        Sign in
-      </h1>
-      <SignInForm serverError={error} client:load />
-      <p class="mt-4 text-center text-sm text-blue-100/60">
-        Don't have an account? <a href="/auth/signup" class="text-purple-300 hover:underline">Sign up</a>
-      </p>
-    </div>
-  </div>
+<Layout title={t("auth.signin.heading")}>
+  <AuthPanel>
+    <h1 class="mb-6 text-center text-2xl">{t("auth.signin.heading")}</h1>
+    <SignInForm serverError={error} labels={labels} client:load />
+    <p class="text-muted-foreground mt-4 text-center text-sm">
+      {t("auth.signin.footerPrompt")}
+      <a href={localizePath(locale, "/auth/signup")} class="text-primary hover:underline">
+        {t("auth.signin.footerLink")}
+      </a>
+    </p>
+  </AuthPanel>
 </Layout>

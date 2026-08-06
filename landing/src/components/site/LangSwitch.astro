@@ -1,0 +1,17 @@
+---
+import { getLocale, useTranslations, alternateHref } from "@/i18n/utils";
+
+const locale = getLocale(Astro.url);
+const t = useTranslations(locale);
+const otherLocale = locale === "pl" ? "en" : "pl";
+const href = alternateHref(locale, Astro.url);
+---
+
+<a
+  href={href}
+  hreflang={otherLocale}
+  aria-label={t("lang.label")}
+  class="text-muted-foreground hover:text-foreground font-mono text-xs tracking-wide transition-colors"
+>
+  {t("lang.switchTo")}
+</a>

@@ -1,0 +1,40 @@
+---
+import { localizePath, type Locale } from "@/i18n/utils";
+import type { Dictionary } from "@/i18n/pl";
+import type { DashboardRange } from "@/lib/dashboard-data";
+
+interface Props {
+  locale: Locale;
+  range: DashboardRange;
+  t: (key: keyof Dictionary) => string;
+}
+
+const { locale, range, t } = Astro.props;
+const basePath = localizePath(locale, "/dashboard");
+
+const ranges: { value: DashboardRange; labelKey: keyof Dictionary }[] = [
+  { value: "today", labelKey: "dash.range.today" },
+  { value: "7d", labelKey: "dash.range.7d" },
+  { value: "30d", labelKey: "dash.range.30d" },
+  { value: "all", labelKey: "dash.range.all" },
+];
+---
+
+<nav aria-label={t("dash.rangeLabel")} class="mt-8 flex flex-wrap gap-2">
+  {
+    ranges.map((r) => (
+      <a
+        href={`${basePath}?range=${r.value}`}
+        aria-current={range === r.value ? "page" : undefined}
+        class:list={[
+          "rounded-full border px-3 py-1.5 font-mono text-sm transition-colors",
+          range === r.value
+            ? "border-primary bg-primary text-primary-foreground"
+            : "border-border text-muted-foreground hover:text-foreground",
+        ]}
+      >
+        {t(r.labelKey)}
+      </a>
+    ))
+  }
+</nav>

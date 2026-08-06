@@ -1,0 +1,106 @@
+---
+// Static SVG mirrors FocusRing's ring geometry (260 box, stroke 6, round cap,
+// rotated -90deg), but here progress/colour are scroll-driven via CSS
+// animation-timeline instead of FocusRing's countdown script.
+import { getLocale, useTranslations } from "@/i18n/utils";
+
+const locale = getLocale(Astro.url);
+const t = useTranslations(locale);
+
+const SIZE = 260;
+const STROKE = 6;
+const RADIUS = (SIZE - STROKE) / 2;
+const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
+
+const beats = [
+  { label: t("loop.beat1.label"), head: t("loop.beat1.head"), body: t("loop.beat1.body") },
+  { label: t("loop.beat2.label"), head: t("loop.beat2.head"), body: t("loop.beat2.body") },
+  { label: t("loop.beat3.label"), head: t("loop.beat3.head"), body: t("loop.beat3.body") },
+];
+---
+
+<section class="section-shell">
+  <p class="text-muted-foreground font-mono text-xs tracking-[0.2em]">{t("loop.eyebrow")}</p>
+  <h2 class="mt-4 max-w-2xl text-3xl sm:text-4xl">{t("loop.title")}</h2>
+
+  <div class="loop-grid mt-12 lg:grid lg:grid-cols-[260px_1fr] lg:gap-16">
+    <div class="mx-auto lg:sticky lg:top-24 lg:mx-0 lg:self-start">
+      <svg
+        width={SIZE}
+        height={SIZE}
+        viewBox={`0 0 ${SIZE} ${SIZE}`}
+        class="loop-ring"
+        role="presentation"
+        aria-hidden="true"
+      >
+        <circle cx={SIZE / 2} cy={SIZE / 2} r={RADIUS} fill="none" stroke="var(--border)" stroke-width={STROKE}
+        ></circle>
+        <circle
+          class="loop-ring__progress"
+          cx={SIZE / 2}
+          cy={SIZE / 2}
+          r={RADIUS}
+          fill="none"
+          stroke-width={STROKE}
+          stroke-linecap="round"
+          stroke-dasharray={CIRCUMFERENCE}
+          transform={`rotate(-90 ${SIZE / 2} ${SIZE / 2})`}></circle>
+      </svg>
+    </div>
+
+    <div class="loop-beats mt-16 flex flex-col gap-24 lg:mt-0 lg:gap-32">
+      {
+        beats.map((beat) => (
+          <article class="max-w-md">
+            <p class="text-primary font-mono text-xs tracking-[0.2em]">{beat.label}</p>
+            <h3 class="mt-3 text-2xl">{beat.head}</h3>
+            <p class="text-muted-foreground mt-3">{beat.body}</p>
+          </article>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<style define:vars={{ circ: CIRCUMFERENCE }}>
+  /* Static fallback: no scroll-timeline support, or reduced motion. A fixed
+     mid-fill so the ring still reads as "in progress" without any JS/scroll. */
+  .loop-ring__progress {
+    stroke: var(--primary);
+    stroke-dashoffset: calc(var(--circ) * 0.5);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      /* A named view-timeline is only visible to the timeline element's
+         descendants. .loop-ring__progress is a sibling of .loop-beats (both
+         children of .loop-grid), so the name has to be re-exposed on their
+         nearest common ancestor via timeline-scope for it to resolve there. */
+      .loop-grid {
+        timeline-scope: --loop-progress;
+      }
+
+      .loop-beats {
+        view-timeline-name: --loop-progress;
+        view-timeline-axis: block;
+      }
+
+      .loop-ring__progress {
+        animation: loop-fill linear both;
+        animation-timeline: --loop-progress;
+        animation-range: cover 0% cover 100%;
+      }
+
+      @keyframes loop-fill {
+        from {
+          stroke-dashoffset: var(--circ);
+          stroke: var(--primary);
+        }
+        to {
+          stroke-dashoffset: 0;
+          stroke: var(--success);
+        }
+      }
+    }
+  }
+</style>

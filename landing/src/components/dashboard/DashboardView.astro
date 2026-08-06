@@ -1,0 +1,59 @@
+---
+// Shared body for /dashboard and /en/dashboard: reads locale off the current
+// URL itself (same self-deriving pattern as Nav.astro) so both locale pages
+// stay thin wrappers around this one component.
+import { getLocale, useTranslations } from "@/i18n/utils";
+import { loadDashboard } from "@/lib/dashboard-data";
+import RangeSelector from "./RangeSelector.astro";
+import StatsRow from "./StatsRow.astro";
+import SessionsPanel from "./SessionsPanel.astro";
+import HabitsPanel from "./HabitsPanel.astro";
+
+const locale = getLocale(Astro.url);
+const t = useTranslations(locale);
+const { user, supabase } = Astro.locals;
+
+// supabase is null only when Supabase itself is unconfigured (see
+// src/lib/config-status.ts); Layout already renders the missing-config
+// Banner for that case, so this degrades to no data section instead of
+// calling an RPC on a client that doesn't exist.
+const result = supabase ? await loadDashboard(supabase, Astro.url, Astro.request) : null;
+---
+
+<div class="section-shell">
+  <h1 class="text-3xl">{t("dash.title")}</h1>
+  <p class="text-muted-foreground mt-2 text-sm">
+    {t("dash.signedInAs")}
+    <span class="text-foreground font-medium">{user?.email}</span>
+  </p>
+
+  {
+    result && !result.ok && (
+      <p class="border-destructive/40 bg-destructive/10 text-destructive mt-8 rounded-lg border p-4 text-sm">
+        {t("dash.error")}
+      </p>
+    )
+  }
+
+  {
+    result && result.ok && (
+      <>
+        <RangeSelector locale={locale} range={result.data.range} t={t} />
+        <StatsRow t={t} data={result.data} />
+        <div class="mt-8 grid gap-6 lg:grid-cols-2">
+          <SessionsPanel t={t} locale={locale} data={result.data} />
+          <HabitsPanel t={t} locale={locale} data={result.data} />
+        </div>
+      </>
+    )
+  }
+
+  <form method="POST" action="/api/auth/signout" class="mt-10">
+    <button
+      type="submit"
+      class="border-border text-muted-foreground hover:text-foreground cursor-pointer rounded-lg border px-4 py-2 text-sm transition-colors"
+    >
+      {t("dash.signOut")}
+    </button>
+  </form>
+</div>

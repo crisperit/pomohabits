@@ -1,0 +1,32 @@
+---
+import { getLocale, useTranslations } from "@/i18n/utils";
+
+const locale = getLocale(Astro.url);
+const t = useTranslations(locale);
+const year = new Date().getFullYear();
+---
+
+<footer class="border-border text-muted-foreground border-t">
+  <div
+    class="mx-auto flex max-w-5xl flex-col items-center gap-2 px-4 py-8 text-center font-mono text-xs sm:flex-row sm:justify-between sm:text-left"
+  >
+    <div>
+      <p class="flex items-center justify-center gap-1.5 sm:justify-start">
+        <img src="/logo.svg" width="18" height="18" alt="" loading="eager" />
+        <span>pomo<span class="text-primary">habits</span></span>
+      </p>
+      <p>{t("footer.tagline")}</p>
+    </div>
+    <div class="flex items-center gap-4">
+      <a
+        href="https://github.com/crisperit/pomohabits"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="hover:text-foreground transition-colors"
+      >
+        {t("footer.source")}
+      </a>
+      <span>&copy; {year}</span>
+    </div>
+  </div>
+</footer>
