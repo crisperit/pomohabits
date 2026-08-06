@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Mail, Lock, UserPlus } from "lucide-react";
 import { FormField } from "@/components/auth/FormField";
 import { PasswordToggle } from "@/components/auth/PasswordToggle";
@@ -39,6 +39,23 @@ export default function SignUpForm({ serverError, labels }: Props) {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [errors, setErrors] = useState<{ email?: string; password?: string; confirmPassword?: string }>({});
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
+  const confirmPasswordRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    // Race: these are controlled inputs seeded from useState(""), so anything typed before
+    // hydration finishes lives only in the DOM. Hydration's first re-render would otherwise
+    // stomp it with the still-empty state. Adopt the DOM value once, right after mount.
+    const emailEl = emailRef.current;
+    if (emailEl) setEmail((prev) => (emailEl.value !== prev ? emailEl.value : prev));
+    const passwordEl = passwordRef.current;
+    if (passwordEl) setPassword((prev) => (passwordEl.value !== prev ? passwordEl.value : prev));
+    const confirmPasswordEl = confirmPasswordRef.current;
+    if (confirmPasswordEl) {
+      setConfirmPassword((prev) => (confirmPasswordEl.value !== prev ? confirmPasswordEl.value : prev));
+    }
+  }, []);
 
   function validate() {
     const next: typeof errors = {};
@@ -87,6 +104,7 @@ export default function SignUpForm({ serverError, labels }: Props) {
         type="email"
         label={labels.emailLabel}
         value={email}
+        inputRef={emailRef}
         onChange={(v) => {
           setEmail(v);
           clearError("email");
@@ -101,6 +119,7 @@ export default function SignUpForm({ serverError, labels }: Props) {
         label={labels.passwordLabel}
         type={showPassword ? "text" : "password"}
         value={password}
+        inputRef={passwordRef}
         onChange={(v) => {
           setPassword(v);
           clearError("password");
@@ -127,6 +146,7 @@ export default function SignUpForm({ serverError, labels }: Props) {
         label={labels.confirmPasswordLabel}
         type={showConfirmPassword ? "text" : "password"}
         value={confirmPassword}
+        inputRef={confirmPasswordRef}
         onChange={(v) => {
           setConfirmPassword(v);
           clearError("confirmPassword");

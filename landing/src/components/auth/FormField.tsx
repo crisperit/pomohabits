@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { CircleAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -17,6 +17,7 @@ interface FormFieldProps {
   hint?: ReactNode;
   icon: ReactNode;
   endContent?: ReactNode;
+  inputRef?: Ref<HTMLInputElement>;
 }
 
 export function FormField({
@@ -31,6 +32,7 @@ export function FormField({
   hint,
   icon,
   endContent,
+  inputRef,
 }: FormFieldProps) {
   return (
     <div>
@@ -40,6 +42,7 @@ export function FormField({
       <div className="relative">
         <span className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2">{icon}</span>
         <input
+          ref={inputRef}
           id={id}
           name={name ?? id}
           type={type}
