@@ -1,175 +1,69 @@
-# 10x Astro Starter
+# Pomohabits landing and dashboard
 
-![](./public/template.png)
+The Pomohabits marketing site plus a signed-in, read-only dashboard (habits, focus-session history, and stats) for users of the Flutter app. Astro SSR on Cloudflare Workers, with React islands for interactive pieces and Supabase for auth.
 
-A modern, opinionated starter template for building fast, accessible web applications.
+## Tech stack
 
-## Tech Stack
-
-- [Astro](https://astro.build/) v6 - Modern web framework with server-first rendering
-- [React](https://react.dev/) v19 - UI library for interactive components
-- [TypeScript](https://www.typescriptlang.org/) v5 - Type-safe JavaScript
-- [Tailwind CSS](https://tailwindcss.com/) v4 - Utility-first CSS framework
-- [Supabase](https://supabase.com/) - Authentication and backend-as-a-service
-- [Cloudflare Workers](https://workers.cloudflare.com/) - Edge deployment runtime
+- [Astro](https://astro.build/) v6, server-rendered (`output: "server"`)
+- [React](https://react.dev/) v19 islands
+- [TypeScript](https://www.typescriptlang.org/) v5
+- [Tailwind CSS](https://tailwindcss.com/) v4
+- [Supabase](https://supabase.com/) SSR auth (`@supabase/ssr`)
+- [Cloudflare Workers](https://workers.cloudflare.com/) via the `@astrojs/cloudflare` adapter
 
 ## Prerequisites
 
-- Node.js v24.15.0 (as specified in `.nvmrc`)
-- npm (comes with Node.js)
+- Node.js as pinned in `.nvmrc` (24.15.0)
+- npm
 
-## Getting Started
+## Setup
 
-1. Clone the repository:
+1. Install dependencies:
 
-```bash
-git clone https://github.com/przeprogramowani/10x-astro-starter.git
-cd 10x-astro-starter
-```
+   ```bash
+   npm install
+   ```
 
-2. Install dependencies:
+2. Create a `.env` file with the Supabase credentials for the shared backend:
 
-```bash
-npm install
-```
+   ```bash
+   cp .env.example .env
+   ```
 
-3. Set up Supabase and configure environment variables; see [Supabase Configuration](#supabase-configuration) below.
+   Fill in `SUPABASE_URL` and `SUPABASE_KEY`. These are declared via Astro's `astro:env` schema as server-only secrets (see `astro.config.mjs`) and are never exposed to the client.
 
-4. Create a `.dev.vars` file for local Cloudflare dev secrets:
+3. Run the dev server:
 
-```bash
-cp .env.example .dev.vars
-```
+   ```bash
+   npm run dev
+   ```
 
-5. Run the development server:
+## Scripts
 
-```bash
-npm run dev
-```
+- `npm run dev` - start the dev server (Cloudflare workerd runtime)
+- `npm run build` - build for production
+- `npm run lint` - run ESLint
+- `npm run test:e2e` - run the Playwright e2e suite
 
-## Available Scripts
+## Environment variables
 
-- `npm run dev` - Start development server (Cloudflare workerd runtime)
-- `npm run build` - Build for production
-- `npm run preview` - Preview production build
-- `npm run lint` - Run ESLint with type-checked rules
-- `npm run lint:fix` - Auto-fix ESLint issues
-- `npm run format` - Run Prettier
+| Variable | Description |
+| --- | --- |
+| `SUPABASE_URL` | Supabase project URL, shared with the Flutter client's backend |
+| `SUPABASE_KEY` | Supabase publishable/anon key |
 
-## Project Structure
+When running the e2e suite, Playwright's `webServer` config (`playwright.config.ts`) also sets `CLOUDFLARE_INCLUDE_PROCESS_ENV=true`. Without it, `@astrojs/cloudflare`'s dev server runs in workerd and `process.env` never reaches `astro:env/server`, so `SUPABASE_URL`/`SUPABASE_KEY` would be invisible to the app during local e2e runs.
 
-```md
-.
-├── src/
-│ ├── layouts/ # Astro layouts
-│ ├── pages/ # Astro pages
-│ │ └── api/ # API endpoints
-│ ├── components/ # UI components (Astro & React)
-│ └── assets/ # Static assets
-├── public/ # Public assets
-├── wrangler.jsonc # Cloudflare Workers config
-```
+The e2e suite also has a sign-in spec (`e2e/auth-signin.spec.ts`) that needs `E2E_EMAIL` and `E2E_PASSWORD` for a real test account. These are only configured as CI secrets, not for local runs.
 
-## Supabase Configuration
+## Database
 
-This project uses [Supabase](https://supabase.com/) for authentication. Environment variables are declared via Astro's `astro:env` schema and are treated as **server-only secrets**: they are never exposed to the client.
+Schema and RPCs live in `supabase/migrations/` (`YYYYMMDDHHmmss_short_description.sql` naming). This is the schema source of truth for both this app and the Flutter client, which reads and writes through the migrations' PostgREST RPCs.
 
-### First-time setup (local, no cloud project needed)
+## Locales
 
-Requires [Docker](https://www.docker.com/) and ~7 GB RAM.
-
-1. Create your `.env` file:
-
-```bash
-cp .env.example .env
-```
-
-2. Initialize the local Supabase project (creates a `supabase/` config folder):
-
-```bash
-npx supabase init
-```
-
-3. Start the local stack (downloads Docker images on first run):
-
-```bash
-npx supabase start
-```
-
-4. Copy the credentials printed by the CLI into your `.env` and `.dev.vars`:
-
-```
-SUPABASE_URL=http://127.0.0.1:54321
-SUPABASE_KEY=<publishable key from CLI output; the legacy anon JWT from `npx supabase status` also works>
-```
-
-5. To stop the stack when done:
-
-```bash
-npx supabase stop
-```
-
-The local Studio UI is available at `http://localhost:54323`.
-
-No database tables or migrations are required; this project uses Supabase Auth's built-in `auth.users` table only.
-
-### Using a cloud Supabase project instead
-
-If you prefer to use a hosted Supabase project, add these variables to your `.env` and `.dev.vars` files:
-
-| Variable       | Description                                                |
-| -------------- | ---------------------------------------------------------- |
-| `SUPABASE_URL` | Project URL from Supabase dashboard → Settings → API       |
-| `SUPABASE_KEY` | publishable key from Supabase dashboard → API Keys page (legacy `anon` JWT also works) |
-
-```
-SUPABASE_URL=https://<project-ref>.supabase.co
-SUPABASE_KEY=<publishable-key>
-```
-
-### Email confirmation in local development
-
-By default Supabase requires email confirmation before a user can sign in. To skip this during local development:
-
-1. Open the Supabase dashboard for your project
-2. Go to **Authentication → Email → Confirm email**
-3. Toggle it **off**
-
-Users can then sign in immediately after sign-up without clicking a confirmation link.
-
-### Auth routes
-
-| Route                 | Description                                                             |
-| --------------------- | ----------------------------------------------------------------------- |
-| `/auth/signin`        | Email/password sign-in form                                             |
-| `/auth/signup`        | Email/password sign-up form                                             |
-| `/auth/confirm-email` | Post-signup "check your inbox" page                                     |
-| `/dashboard`          | Example protected page (redirects to `/auth/signin` if unauthenticated) |
-
-Route protection is handled in `src/middleware.ts`. Add paths to the `PROTECTED_ROUTES` array there to require authentication.
+Polish is the default locale, served unprefixed. English pages live under `/en/`, mirroring the default routes (see `astro.config.mjs`'s `i18n` config and `src/i18n/`).
 
 ## Deployment
 
-This project deploys to [Cloudflare Workers](https://workers.cloudflare.com/).
-
-1. Build the project:
-
-```bash
-npm run build
-```
-
-2. Deploy with Wrangler:
-
-```bash
-npx wrangler deploy
-```
-
-Set `SUPABASE_URL` and `SUPABASE_KEY` as secrets in your Cloudflare dashboard or via `npx wrangler secret put`.
-
-## CI
-
-GitHub Actions runs lint + build on every push and PR to `master`. Configure `SUPABASE_URL` and `SUPABASE_KEY` as repository secrets in GitHub for the build step.
-
-## License
-
-MIT
+The project targets Cloudflare Workers (see `wrangler.jsonc`), but a deploy procedure is not yet defined in this repo's CI.

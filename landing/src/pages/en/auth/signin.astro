@@ -1,0 +1,37 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import AuthPanel from "@/components/auth/AuthPanel.astro";
+import SignInForm from "@/components/auth/SignInForm";
+import { getLocale, useTranslations, localizePath } from "@/i18n/utils";
+
+const locale = getLocale(Astro.url);
+const t = useTranslations(locale);
+const error = Astro.url.searchParams.get("error");
+
+const labels = {
+  emailLabel: t("auth.email.label"),
+  emailPlaceholder: t("auth.email.placeholder"),
+  passwordLabel: t("auth.password.label"),
+  passwordPlaceholder: t("auth.signin.passwordPlaceholder"),
+  passwordToggleShow: t("auth.passwordToggle.show"),
+  passwordToggleHide: t("auth.passwordToggle.hide"),
+  errorEmailRequired: t("auth.error.emailRequired"),
+  errorEmailInvalid: t("auth.error.emailInvalid"),
+  errorPasswordRequired: t("auth.error.passwordRequired"),
+  submitLabel: t("auth.signin.submit"),
+  pendingLabel: t("auth.signin.pending"),
+};
+---
+
+<Layout title={t("auth.signin.heading")}>
+  <AuthPanel>
+    <h1 class="mb-6 text-center text-2xl">{t("auth.signin.heading")}</h1>
+    <SignInForm serverError={error} labels={labels} client:load />
+    <p class="text-muted-foreground mt-4 text-center text-sm">
+      {t("auth.signin.footerPrompt")}
+      <a href={localizePath(locale, "/auth/signup")} class="text-primary hover:underline">
+        {t("auth.signin.footerLink")}
+      </a>
+    </p>
+  </AuthPanel>
+</Layout>

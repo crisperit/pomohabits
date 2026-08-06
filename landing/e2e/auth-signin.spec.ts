@@ -8,7 +8,7 @@ test("signed-out user is redirected to sign in, then reaches the dashboard", asy
   await expect(page).toHaveURL("/auth/signin");
 
   const emailField = page.getByLabel("Email");
-  const passwordField = page.getByLabel("Password", { exact: true });
+  const passwordField = page.getByLabel("Hasło", { exact: true });
 
   await emailField.fill(email);
   await passwordField.fill(password);
@@ -16,11 +16,11 @@ test("signed-out user is redirected to sign in, then reaches the dashboard", asy
   // input back to empty; assert the value stuck before submitting.
   await expect(emailField).toHaveValue(email);
 
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("button", { name: "Zaloguj się" }).click();
   await page.waitForURL("/");
 
-  await page.getByRole("link", { name: "Dashboard" }).click();
+  await page.getByRole("link", { name: "Panel" }).click();
 
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
-  await expect(page.getByText(email)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Panel" })).toBeVisible();
+  await expect(page.getByRole("main").getByText(email)).toBeVisible();
 });

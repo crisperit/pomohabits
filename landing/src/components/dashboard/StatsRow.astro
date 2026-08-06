@@ -1,0 +1,28 @@
+---
+import type { Dictionary } from "@/i18n/pl";
+import { formatDuration, type DashboardData } from "@/lib/dashboard-data";
+
+interface Props {
+  t: (key: keyof Dictionary) => string;
+  data: DashboardData;
+}
+
+const { t, data } = Astro.props;
+
+const stats: { labelKey: keyof Dictionary; value: string }[] = [
+  { labelKey: "dash.stat.focusTime", value: formatDuration(data.focusTimeSeconds) },
+  { labelKey: "dash.stat.sessions", value: String(data.sessionCount) },
+  { labelKey: "dash.stat.habitsToday", value: String(data.habitsCompletedToday) },
+];
+---
+
+<div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+  {
+    stats.map((stat) => (
+      <div class="border-border bg-card rounded-xl border p-5">
+        <p class="text-muted-foreground font-mono text-xs tracking-[0.2em]">{t(stat.labelKey)}</p>
+        <p class="mt-2 font-mono text-3xl">{stat.value}</p>
+      </div>
+    ))
+  }
+</div>

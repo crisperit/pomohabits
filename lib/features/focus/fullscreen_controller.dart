@@ -23,9 +23,24 @@ abstract class FullscreenController {
 // ---------------------------------------------------------------------------
 
 class _RealFullscreenController implements FullscreenController {
+  /// Bounds captured just before entering fullscreen, restored just after
+  /// leaving it.
+  ///
+  /// Desktop fullscreen (window_manager on Linux/GTK in particular) is not a
+  /// pixel-exact round trip on its own: leaving fullscreen does not
+  /// reliably put the window back at its pre-break size and position.
+  /// Capturing and restoring the rect manually works around that platform
+  /// gap -- do not remove this as "redundant" with setFullScreen(false).
+  ///
+  /// `null` whenever no bounds are currently captured, in particular before
+  /// the first [enter] and after a completed [exit] -- [exit] uses this to
+  /// no-op safely if it runs without a preceding [enter].
+  Rect? _capturedBounds;
+
   @override
   Future<void> enter() async {
     if (!kIsWeb && (Platform.isLinux || Platform.isWindows || Platform.isMacOS)) {
+      _capturedBounds = await windowManager.getBounds();
       await windowManager.setFullScreen(true);
     } else if (!kIsWeb && Platform.isAndroid) {
       await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
@@ -37,6 +52,11 @@ class _RealFullscreenController implements FullscreenController {
   Future<void> exit() async {
     if (!kIsWeb && (Platform.isLinux || Platform.isWindows || Platform.isMacOS)) {
       await windowManager.setFullScreen(false);
+      final bounds = _capturedBounds;
+      if (bounds != null) {
+        _capturedBounds = null;
+        await windowManager.setBounds(bounds);
+      }
     } else if (!kIsWeb && Platform.isAndroid) {
       await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     }

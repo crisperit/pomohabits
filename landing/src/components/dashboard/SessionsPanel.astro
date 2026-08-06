@@ -1,0 +1,40 @@
+---
+import type { Dictionary } from "@/i18n/pl";
+import type { Locale } from "@/i18n/utils";
+import { pluralize } from "@/i18n/utils";
+import { formatDuration, type DashboardData } from "@/lib/dashboard-data";
+
+interface Props {
+  t: (key: keyof Dictionary) => string;
+  locale: Locale;
+  data: DashboardData;
+}
+
+const { t, locale, data } = Astro.props;
+---
+
+<section class="border-border bg-card rounded-xl border p-6">
+  <h2 class="text-xl">{t("dash.sessions.title")}</h2>
+
+  {data.sessionsAtLimit && <p class="text-muted-foreground mt-2 text-xs">{t("dash.sessions.limit")}</p>}
+
+  {
+    data.sessionGroups.length === 0 ? (
+      <p class="text-muted-foreground mt-4 text-sm">{t("dash.sessions.empty")}</p>
+    ) : (
+      <ul class="mt-4 space-y-3">
+        {data.sessionGroups.map((group) => (
+          <li class="border-border/60 flex items-center justify-between gap-4 border-b pb-3 last:border-none last:pb-0">
+            <div>
+              <p>{group.label ?? t("dash.sessions.noLabel")}</p>
+              <p class="text-muted-foreground font-mono text-xs">
+                {pluralize(locale, "dash.sessions.count", group.sessionCount)}
+              </p>
+            </div>
+            <p class="font-mono text-sm whitespace-nowrap">{formatDuration(group.totalSeconds)}</p>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+</section>

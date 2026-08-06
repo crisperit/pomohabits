@@ -268,10 +268,8 @@ class _BreakScreenState extends ConsumerState<BreakScreen> {
                     Center(
                       child: Text(
                         // Surfaces the CallbackShortcuts Escape binding above
-                        // as a visible hint. Not localized via AppLocalizations:
-                        // this pass is scoped to break_screen.dart and cannot
-                        // add an ARB entry (see implementation report).
-                        'or press Esc',
+                        // as a visible hint.
+                        l10n.breakEscHint,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                               color: colorScheme.onSurfaceVariant,
                             ),

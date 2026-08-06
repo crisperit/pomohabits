@@ -218,6 +218,11 @@ class AppLocalizationsPl extends AppLocalizations {
   String get focusPhaseLongBreak => 'Długa przerwa';
 
   @override
+  String focusSessionCounter(int current, int total) {
+    return 'Sesja $current z $total';
+  }
+
+  @override
   String get focusStart => 'Rozpocznij sesję skupienia';
 
   @override
@@ -258,6 +263,9 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get breakEndButton => 'Zakończ przerwę';
+
+  @override
+  String get breakEscHint => 'lub naciśnij Esc';
 
   @override
   String get breakRollAgain => 'Losuj ponownie';

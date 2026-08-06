@@ -1,5 +1,5 @@
 name: pomohabits
-description: "A new Flutter project."
+description: "A desktop-first Pomodoro timer that turns the break into a productive habit window."
 publish_to: 'none'
 version: 0.1.0+1
 

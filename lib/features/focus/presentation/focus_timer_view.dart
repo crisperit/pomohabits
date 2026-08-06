@@ -95,9 +95,10 @@ class FocusTimerView extends ConsumerWidget {
     TimerConfig config,
   ) => switch (session.phase) {
     FocusPhase.idle => l10n.focusReady,
-    FocusPhase.focus =>
-      'Session ${session.completedFocusSessions % config.sessionsUntilLongBreak + 1} '
-          'of ${config.sessionsUntilLongBreak}',
+    FocusPhase.focus => l10n.focusSessionCounter(
+        session.completedFocusSessions % config.sessionsUntilLongBreak + 1,
+        config.sessionsUntilLongBreak,
+      ),
     FocusPhase.shortBreak => l10n.focusPhaseShortBreak,
     FocusPhase.longBreak => l10n.focusPhaseLongBreak,
   };
