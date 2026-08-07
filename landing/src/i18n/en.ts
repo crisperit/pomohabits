@@ -85,6 +85,7 @@ const en = {
   "auth.signin.passwordPlaceholder": "Your password",
   "auth.signin.submit": "Sign in",
   "auth.signin.pending": "Signing in...",
+  "auth.signin.confirmed": "Account activated. You can sign in now.",
   "auth.signup.heading": "Sign up",
   "auth.signup.footerPrompt": "Already have an account?",
   "auth.signup.footerLink": "Sign in",

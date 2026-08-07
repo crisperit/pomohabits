@@ -73,6 +73,7 @@ export interface Dictionary {
   "auth.signin.passwordPlaceholder": string;
   "auth.signin.submit": string;
   "auth.signin.pending": string;
+  "auth.signin.confirmed": string;
   "auth.signup.heading": string;
   "auth.signup.footerPrompt": string;
   "auth.signup.footerLink": string;
@@ -200,6 +201,7 @@ const pl: Dictionary = {
   "auth.signin.passwordPlaceholder": "Twoje hasło",
   "auth.signin.submit": "Zaloguj się",
   "auth.signin.pending": "Logowanie...",
+  "auth.signin.confirmed": "Konto aktywowane. Możesz się zalogować.",
   "auth.signup.heading": "Utwórz konto",
   "auth.signup.footerPrompt": "Masz już konto?",
   "auth.signup.footerLink": "Zaloguj się",
