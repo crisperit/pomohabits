@@ -7,6 +7,7 @@ import { getLocale, useTranslations, localizePath } from "@/i18n/utils";
 const locale = getLocale(Astro.url);
 const t = useTranslations(locale);
 const error = Astro.url.searchParams.get("error");
+const confirmed = Astro.url.searchParams.get("confirmed");
 
 const labels = {
   emailLabel: t("auth.email.label"),
@@ -26,6 +27,13 @@ const labels = {
 <Layout title={t("auth.signin.heading")}>
   <AuthPanel>
     <h1 class="mb-6 text-center text-2xl">{t("auth.signin.heading")}</h1>
+    {
+      confirmed && (
+        <p class="border-primary/40 bg-primary/10 text-primary mb-6 rounded-lg border p-4 text-sm">
+          {t("auth.signin.confirmed")}
+        </p>
+      )
+    }
     <SignInForm serverError={error} labels={labels} client:load />
     <p class="text-muted-foreground mt-4 text-center text-sm">
       {t("auth.signin.footerPrompt")}

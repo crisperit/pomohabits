@@ -151,19 +151,36 @@ export function formatDuration(totalSeconds: number): string {
   return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
 }
 
-/** Single entry point a dashboard page awaits: fetches the three RPCs
- * concurrently, resolves range + timezone from the request, and returns
- * either the aggregated view data or an error the page can render as a
- * distinct error panel (never silently emptied). */
-export async function loadDashboard(supabase: SupabaseClient, url: URL, request: Request): Promise<DashboardResult> {
-  const range = parseRange(url.searchParams.get("range"));
-  const timezone = resolveTimezone(request);
-
+/** Fetches the three dashboard RPCs concurrently and logs whichever of them
+ * errored, so a Cloudflare Workers log always has the real cause instead of
+ * just the generic error the UI shows. */
+async function fetchDashboardRpcs(supabase: SupabaseClient, timezone: string) {
   const [sessionsRes, statsRes, habitsRes] = await Promise.all([
     supabase.rpc("list_focus_sessions", { p_limit: SESSION_FETCH_LIMIT }),
     supabase.rpc("habit_stats"),
     supabase.rpc("list_habits", { p_timezone: timezone }),
   ]);
+
+  if (sessionsRes.error) console.error("[dashboard] list_focus_sessions failed:", sessionsRes.error);
+  if (statsRes.error) console.error("[dashboard] habit_stats failed:", statsRes.error);
+  if (habitsRes.error) console.error("[dashboard] list_habits failed:", habitsRes.error);
+
+  return [sessionsRes, statsRes, habitsRes] as const;
+}
+
+/** Single entry point a dashboard page awaits: fetches the three RPCs,
+ * resolves range + timezone from the request, and returns either the
+ * aggregated view data or an error the page can render as a distinct error
+ * panel (never silently emptied). */
+export async function loadDashboard(supabase: SupabaseClient, url: URL, request: Request): Promise<DashboardResult> {
+  const range = parseRange(url.searchParams.get("range"));
+  const timezone = resolveTimezone(request);
+
+  let [sessionsRes, statsRes, habitsRes] = await fetchDashboardRpcs(supabase, timezone);
+  if (sessionsRes.error || statsRes.error || habitsRes.error) {
+    // ponytail: retry x1 no backoff; if logs show root cause (e.g. JWT refresh race), fix at source and drop retry.
+    [sessionsRes, statsRes, habitsRes] = await fetchDashboardRpcs(supabase, timezone);
+  }
 
   if (sessionsRes.error) return { ok: false, error: sessionsRes.error.message };
   if (statsRes.error) return { ok: false, error: statsRes.error.message };
