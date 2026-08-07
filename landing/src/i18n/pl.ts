@@ -31,7 +31,6 @@ export interface Dictionary {
   "break.eyebrow": string;
   "break.title": string;
   "break.body": string;
-  "break.screenshotAlt": string;
   "claims.a.label": string;
   "claims.a.head": string;
   "claims.a.body": string;
@@ -157,8 +156,6 @@ const pl: Dictionary = {
   "break.title": "Przerwy szyte na miarę",
   "break.body":
     "Najważniejsze nawyki przypinasz sam i widzisz je na każdej przerwie. Obok nich pojawia się jeden losowany z pozostałych, dopasowany do długości przerwy, żeby lista nie była za każdym razem taka sama. Co odhaczysz, od razu robi się zielone.",
-  "break.screenshotAlt":
-    "Ekran przerwy w aplikacji: wylosowany nawyk, lista zawsze widocznych nawyków i licznik do końca przerwy.",
   "claims.a.label": "BEZ ROZPRASZANIA",
   "claims.a.head": "Przerwa nie jest nagrodą w telefonie",
   "claims.a.body": "Ekran przerwy przejmuje uwagę na tyle długo, żeby zrobić jedną małą rzecz.",

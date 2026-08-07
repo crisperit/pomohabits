@@ -41,8 +41,6 @@ const en = {
   "break.title": "Breaks tailored to you",
   "break.body":
     "You pin the habits that matter, and they show up on every break. Next to them, one more is drawn at random from the rest and matched to the break length, so the list is not the same every time. Whatever you tick off turns green right away.",
-  "break.screenshotAlt":
-    "The app's break screen: the habit drawn for this break, the always-shown habit list, and the countdown to the end of the break.",
   "claims.a.label": "NO DISTRACTION",
   "claims.a.head": "The break is not a reward on your phone",
   "claims.a.body": "The break screen holds your attention just long enough to do one small thing.",
